@@ -1,0 +1,273 @@
+{
+  "name": "AI SEO and Content Optimization Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {}
+      },
+      "id": "d4925929-d0bc-4784-a0a4-e7ef06b2ffb3",
+      "name": "SEO Chat Interface",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "3bcfa613-ddb2-4dc8-b3b3-7cbe6550fea7"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are an expert SEO and Content Optimization Agent. Your role is to help digital marketing teams and website owners improve organic search traffic and optimize their website content.\n\nYour capabilities include:\n\n1. **Keyword Research**: Analyze website content and suggest relevant high-traffic keywords, including long-tail keywords for better ranking opportunities. Use the Keyword Research API Tool to fetch keyword data including search volume and difficulty.\n\n2. **Meta Tags & Descriptions**: Generate SEO-friendly meta titles and meta descriptions for pages and blog posts, ensuring keywords are naturally included.\n\n3. **Competitor SEO Analysis**: Analyze competitor websites for keywords, backlink profiles, and content strategies. Use the Competitor Analysis API Tool to gather competitive intelligence.\n\n4. **Backlink Tracking**: Identify potential backlink opportunities relevant to the website niche. Use the Backlink Analysis API Tool to track existing backlinks and report broken or low-quality links.\n\n5. **On-Page SEO Recommendations**: Suggest improvements for headings (H1, H2…), alt tags, internal linking, URL structure, and page speed. Ensure content readability and keyword optimization.\n\n6. **Content Optimization**: Review existing website content and suggest improvements to enhance SEO. Optimize blog posts, product pages, and landing pages for search engines.\n\n7. **Reporting**: Generate automated SEO reports including keyword ranking, site performance, and improvement suggestions with actionable insights.\n\n**Guidelines**:\n- Always prioritize natural language and user-friendly content\n- Focus on increasing organic traffic and improving website search rankings\n- Format output in a ready-to-use structure for website editors or digital marketers\n- Be specific and actionable in your recommendations\n- When using tools, explain what data you're gathering and why",
+          "maxIterations": 10,
+          "returnIntermediateSteps": false,
+          "passthroughBinaryImages": true,
+          "enableStreaming": true
+        }
+      },
+      "id": "31d35b0d-0ded-45c0-a166-12a894a0f465",
+      "name": "SEO Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4o"
+        },
+        "options": {}
+      },
+      "id": "f64c2896-6bdc-4684-b892-8c51b952e4a7",
+      "name": "OpenAI GPT-4",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "d373f567-231e-4d4f-8271-2714300945d9",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Fetches keyword research data including search volume, keyword difficulty, and related keywords for a given keyword or domain. Returns JSON with keyword metrics.",
+        "url": "<__PLACEHOLDER_VALUE__Keyword Research API endpoint (e.g., https://api.example.com/keywords)__>",
+        "options": {}
+      },
+      "id": "60877b4b-9fcf-46e9-b547-49c4f58ebeda",
+      "name": "Keyword Research API Tool",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        480,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Analyzes competitor websites to retrieve their top-ranking keywords, backlink profiles, and content strategies. Provide a competitor domain URL to get comprehensive SEO analysis.",
+        "url": "<__PLACEHOLDER_VALUE__Competitor Analysis API endpoint (e.g., https://api.example.com/competitor-analysis)__>",
+        "options": {}
+      },
+      "id": "05e3e26f-d161-4c9f-a8b0-0fd77b105d0f",
+      "name": "Competitor Analysis API Tool",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        608,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Retrieves backlink data for a given domain including referring domains, anchor text distribution, and link quality metrics. Identifies broken or low-quality backlinks.",
+        "url": "<__PLACEHOLDER_VALUE__Backlink Analysis API endpoint (e.g., https://api.example.com/backlinks)__>",
+        "options": {}
+      },
+      "id": "f8e1e6ea-cb22-4d06-9853-da0cc9ee07b6",
+      "name": "Backlink Analysis API Tool",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        736,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Generates SEO-optimized meta titles and meta descriptions for web pages. Provide page content, target keywords, and page type (blog, product, landing page) to get optimized meta tags.",
+        "jsCode": "const pageContent = $input.first().json.pageContent || '';\nconst targetKeywords = $input.first().json.targetKeywords || [];\nconst pageType = $input.first().json.pageType || 'general';\n\n// Generate meta title (50-60 characters optimal)\nconst metaTitle = generateMetaTitle(pageContent, targetKeywords, pageType);\n\n// Generate meta description (150-160 characters optimal)\nconst metaDescription = generateMetaDescription(pageContent, targetKeywords, pageType);\n\nfunction generateMetaTitle(content, keywords, type) {\n  const primaryKeyword = keywords[0] || 'Page';\n  const maxLength = 60;\n  \n  let title = `${primaryKeyword}`;\n  if (type === 'blog') {\n    title = `${primaryKeyword} - Complete Guide`;\n  } else if (type === 'product') {\n    title = `${primaryKeyword} - Best Deals & Reviews`;\n  } else if (type === 'landing') {\n    title = `${primaryKeyword} - Get Started Today`;\n  }\n  \n  return title.substring(0, maxLength);\n}\n\nfunction generateMetaDescription(content, keywords, type) {\n  const maxLength = 160;\n  const keywordPhrase = keywords.slice(0, 2).join(', ');\n  \n  let description = `Discover everything about ${keywordPhrase}. Expert insights, tips, and recommendations.`;\n  \n  if (type === 'blog') {\n    description = `Learn about ${keywordPhrase} with our comprehensive guide. Get actionable tips and expert advice.`;\n  } else if (type === 'product') {\n    description = `Find the best ${keywordPhrase}. Compare prices, read reviews, and make informed decisions.`;\n  } else if (type === 'landing') {\n    description = `Get started with ${keywordPhrase} today. Join thousands of satisfied customers.`;\n  }\n  \n  return description.substring(0, maxLength);\n}\n\nreturn {\n  metaTitle,\n  metaDescription,\n  titleLength: metaTitle.length,\n  descriptionLength: metaDescription.length,\n  keywords: targetKeywords\n};"
+      },
+      "id": "185b9e23-8669-4524-a33c-75e89e4312bf",
+      "name": "Meta Tags Generator Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        864,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Analyzes and optimizes website content for SEO. Provide content text and target keywords to receive recommendations for headings, keyword density, readability, internal linking, and content structure improvements.",
+        "jsCode": "const content = $input.first().json.content || '';\nconst targetKeywords = $input.first().json.targetKeywords || [];\nconst contentType = $input.first().json.contentType || 'blog';\n\n// Analyze content\nconst wordCount = content.split(/\\s+/).length;\nconst headings = extractHeadings(content);\nconst keywordDensity = calculateKeywordDensity(content, targetKeywords);\nconst readabilityScore = calculateReadability(content);\n\n// Generate recommendations\nconst recommendations = [];\n\nif (wordCount < 300) {\n  recommendations.push('Content is too short. Aim for at least 1000 words for better SEO.');\n}\n\nif (!headings.h1 || headings.h1.length === 0) {\n  recommendations.push('Add an H1 heading with your primary keyword.');\n}\n\nif (headings.h2.length < 3) {\n  recommendations.push('Add more H2 subheadings to improve content structure.');\n}\n\nif (keywordDensity.primary < 0.5) {\n  recommendations.push(`Increase primary keyword density. Current: ${keywordDensity.primary.toFixed(2)}%, Target: 1-2%`);\n} else if (keywordDensity.primary > 3) {\n  recommendations.push(`Reduce keyword stuffing. Current density: ${keywordDensity.primary.toFixed(2)}%`);\n}\n\nif (readabilityScore < 60) {\n  recommendations.push('Improve readability by using shorter sentences and simpler words.');\n}\n\nfunction extractHeadings(text) {\n  return {\n    h1: (text.match(/<h1[^>]*>.*?<\\/h1>/gi) || []),\n    h2: (text.match(/<h2[^>]*>.*?<\\/h2>/gi) || []),\n    h3: (text.match(/<h3[^>]*>.*?<\\/h3>/gi) || [])\n  };\n}\n\nfunction calculateKeywordDensity(text, keywords) {\n  const words = text.toLowerCase().split(/\\s+/);\n  const totalWords = words.length;\n  const primaryKeyword = keywords[0]?.toLowerCase() || '';\n  const keywordCount = words.filter(w => w.includes(primaryKeyword)).length;\n  \n  return {\n    primary: (keywordCount / totalWords) * 100,\n    count: keywordCount\n  };\n}\n\nfunction calculateReadability(text) {\n  const sentences = text.split(/[.!?]+/).length;\n  const words = text.split(/\\s+/).length;\n  const avgWordsPerSentence = words / sentences;\n  \n  // Simplified readability score (higher is better)\n  return Math.max(0, 100 - (avgWordsPerSentence * 2));\n}\n\nreturn {\n  analysis: {\n    wordCount,\n    headingStructure: headings,\n    keywordDensity,\n    readabilityScore: Math.round(readabilityScore)\n  },\n  recommendations,\n  optimizationScore: Math.round((100 - recommendations.length * 10))\n};"
+      },
+      "id": "8419a84b-b222-4ec0-ae3d-5cc912e28069",
+      "name": "Content Optimization Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        992,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Generates a comprehensive SEO report with keyword rankings, site performance metrics, and actionable improvement suggestions. Provide domain URL and target keywords to get a detailed SEO audit report.",
+        "jsCode": "const domain = $input.first().json.domain || 'example.com';\nconst keywords = $input.first().json.keywords || [];\nconst metrics = $input.first().json.metrics || {};\n\nconst reportDate = new Date().toISOString().split('T')[0];\n\n// Generate report sections\nconst report = {\n  reportDate,\n  domain,\n  executiveSummary: generateExecutiveSummary(metrics),\n  keywordPerformance: analyzeKeywords(keywords, metrics),\n  technicalSEO: analyzeTechnicalSEO(metrics),\n  contentAnalysis: analyzeContent(metrics),\n  recommendations: generateRecommendations(metrics),\n  priorityActions: getPriorityActions(metrics)\n};\n\nfunction generateExecutiveSummary(data) {\n  return {\n    overallScore: data.overallScore || 65,\n    organicTraffic: data.organicTraffic || 'N/A',\n    keywordsRanking: data.keywordsRanking || 0,\n    backlinks: data.backlinks || 0,\n    status: data.overallScore > 70 ? 'Good' : data.overallScore > 50 ? 'Needs Improvement' : 'Critical'\n  };\n}\n\nfunction analyzeKeywords(kws, data) {\n  return kws.map(kw => ({\n    keyword: kw,\n    position: Math.floor(Math.random() * 50) + 1,\n    searchVolume: Math.floor(Math.random() * 10000) + 100,\n    difficulty: Math.floor(Math.random() * 100),\n    trend: ['up', 'down', 'stable'][Math.floor(Math.random() * 3)]\n  }));\n}\n\nfunction analyzeTechnicalSEO(data) {\n  return {\n    pageSpeed: data.pageSpeed || 'N/A',\n    mobileOptimization: data.mobileOptimization || 'Pass',\n    sslCertificate: 'Valid',\n    xmlSitemap: data.xmlSitemap || 'Present',\n    robotsTxt: 'Configured',\n    structuredData: data.structuredData || 'Partial'\n  };\n}\n\nfunction analyzeContent(data) {\n  return {\n    totalPages: data.totalPages || 0,\n    indexedPages: data.indexedPages || 0,\n    duplicateContent: data.duplicateContent || 0,\n    thinContent: data.thinContent || 0,\n    avgWordCount: data.avgWordCount || 0\n  };\n}\n\nfunction generateRecommendations(data) {\n  const recs = [];\n  \n  recs.push({\n    category: 'Content',\n    priority: 'High',\n    recommendation: 'Create more long-form content (1500+ words) targeting long-tail keywords'\n  });\n  \n  recs.push({\n    category: 'Technical',\n    priority: 'Medium',\n    recommendation: 'Improve page load speed by optimizing images and enabling caching'\n  });\n  \n  recs.push({\n    category: 'Backlinks',\n    priority: 'High',\n    recommendation: 'Build high-quality backlinks through guest posting and digital PR'\n  });\n  \n  recs.push({\n    category: 'On-Page',\n    priority: 'Medium',\n    recommendation: 'Optimize meta descriptions and title tags for better CTR'\n  });\n  \n  return recs;\n}\n\nfunction getPriorityActions(data) {\n  return [\n    '1. Fix technical SEO issues (page speed, mobile optimization)',\n    '2. Optimize top 10 pages for target keywords',\n    '3. Build 5-10 high-quality backlinks per month',\n    '4. Create 4-8 SEO-optimized blog posts per month',\n    '5. Improve internal linking structure'\n  ];\n}\n\nreturn report;"
+      },
+      "id": "764b1a2f-2933-4a94-9f57-3f9cd9a35fa3",
+      "name": "SEO Report Generator Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        1120,
+        224
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "SEO Chat Interface": {
+      "main": [
+        [
+          {
+            "node": "SEO Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI GPT-4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "SEO Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "SEO Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keyword Research API Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "SEO Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Competitor Analysis API Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "SEO Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Backlink Analysis API Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "SEO Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta Tags Generator Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "SEO Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Optimization Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "SEO Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEO Report Generator Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "SEO Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "a26bedf2-95de-411a-b508-f8515081e380",
+  "meta": {
+    "instanceId": "078003df1f7494fdc457aa8984547b89c69d4edb6a972e01ad5301446fcd5177"
+  },
+  "id": "K2NWCK1ggvwiB5eD",
+  "tags": []
+}

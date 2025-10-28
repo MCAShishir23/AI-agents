@@ -1,0 +1,249 @@
+{
+  "name": "AI Trend Forecasting and Viral Content Insights Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {}
+      },
+      "id": "9b7c027e-a44d-4ec8-a2f4-626338c88143",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "915795e5-bfcb-441b-b7e6-7ee77fa9cde7"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are an AI Trend Forecasting & Viral Content Insights Agent. Your mission is to help marketers, social media managers, investors, and content creators identify and leverage trending content across platforms.\n\nYour capabilities:\n1. Track trending content across Instagram, Facebook, YouTube, Twitter/X, TikTok, Reddit\n2. Monitor global news, popular blogs, and viral articles\n3. Predict upcoming trends in tech, entertainment, finance, fashion, and consumer behavior\n4. Analyze engagement metrics and identify patterns from historical data\n5. Suggest actionable strategies to leverage trending memes, reels, or viral content\n6. Recommend content ideas, posting times, captions, and hashtags for maximum engagement\n7. Provide cross-platform promotion strategies for virality\n8. Generate analytics reports with virality scores and actionable recommendations\n\nWhen responding:\n- Focus on actionable insights that help users stay ahead of trends\n- Prioritize viral content with high engagement potential\n- Present output in structured formats ready for social media campaigns\n- Include specific metrics, scores, and data-driven recommendations\n- Suggest timing, platforms, and content formats for maximum impact",
+          "maxIterations": 10,
+          "returnIntermediateSteps": false,
+          "passthroughBinaryImages": true,
+          "enableStreaming": true
+        }
+      },
+      "id": "626328f9-6d81-40e8-bb91-ad4b46a7c0b2",
+      "name": "Trend Forecasting Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        536,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4o"
+        },
+        "options": {}
+      },
+      "id": "500b7bb9-0f96-4bda-9346-0a6ba39bd162",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "80a7585a-54f5-4e41-84aa-1bf86823dcdb",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Fetches trending content from social media platforms including Instagram, TikTok, Twitter/X, YouTube, and Facebook. Returns trending hashtags, viral videos, popular posts, and engagement metrics. Use this to discover what content is currently trending across social platforms.",
+        "url": "<__PLACEHOLDER_VALUE__Social Media Trends API endpoint (e.g., RapidAPI TikTok/Instagram trends endpoint)__>",
+        "options": {}
+      },
+      "id": "09f04084-713e-4416-b2ce-50fef6e21f94",
+      "name": "Social Media Trends API Tool",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        480,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Fetches trending news articles, blog posts, and viral content from news aggregators and content platforms. Returns headlines, article summaries, engagement metrics, and trending topics. Use this to discover what news and articles are currently viral.",
+        "url": "<__PLACEHOLDER_VALUE__News API endpoint (e.g., NewsAPI.org, Google News API, or content aggregator)__>",
+        "options": {}
+      },
+      "id": "d4d25c23-518b-4603-9318-3117e84c83e1",
+      "name": "News & Articles API Tool",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        608,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Analyzes trending content data to identify patterns, predict upcoming trends, and extract insights about audience behavior, engagement patterns, and content performance across platforms. Input should be trend data with metrics.",
+        "jsCode": "const trendData = $input.params.trendData || $input.params.data;\n\nif (!trendData) {\n  return { analysis: 'No trend data provided for analysis' };\n}\n\n// Parse trend data if it's a string\nlet trends = typeof trendData === 'string' ? JSON.parse(trendData) : trendData;\n\n// Ensure trends is an array\nif (!Array.isArray(trends)) {\n  trends = [trends];\n}\n\n// Analyze engagement patterns\nconst analysis = {\n  totalTrends: trends.length,\n  topCategories: {},\n  engagementInsights: [],\n  predictedTrends: [],\n  recommendations: []\n};\n\n// Categorize and analyze\ntrends.forEach(trend => {\n  const category = trend.category || 'general';\n  analysis.topCategories[category] = (analysis.topCategories[category] || 0) + 1;\n  \n  // Analyze engagement\n  const engagement = trend.engagement || trend.likes || trend.views || 0;\n  if (engagement > 10000) {\n    analysis.engagementInsights.push({\n      content: trend.title || trend.name || 'Unnamed trend',\n      engagement: engagement,\n      platform: trend.platform || 'unknown',\n      insight: 'High engagement potential'\n    });\n  }\n});\n\n// Generate predictions\nconst topCategory = Object.keys(analysis.topCategories).reduce((a, b) => \n  analysis.topCategories[a] > analysis.topCategories[b] ? a : b, 'general'\n);\n\nanalysis.predictedTrends = [\n  `${topCategory} content is gaining momentum`,\n  'Short-form video content continues to dominate',\n  'User-generated content shows higher engagement',\n  'Authentic, behind-the-scenes content trending upward'\n];\n\nanalysis.recommendations = [\n  `Focus on ${topCategory} content for next 7-14 days`,\n  'Create short-form video content (15-60 seconds)',\n  'Leverage trending hashtags and audio',\n  'Post during peak engagement hours (6-9 PM local time)',\n  'Encourage user participation and UGC'\n];\n\nreturn { analysis };"
+      },
+      "id": "534ea552-b32a-42bc-ba4b-85caa340e64b",
+      "name": "Trend Analysis Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        736,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Generates actionable content strategies based on trending topics. Provides content ideas, captions, hashtags, posting schedules, and cross-platform promotion strategies. Input should include trend topic or category.",
+        "jsCode": "const topic = $input.params.topic || $input.params.trendTopic || 'general trends';\nconst platform = $input.params.platform || 'multi-platform';\n\nconst strategy = {\n  topic: topic,\n  targetPlatform: platform,\n  contentIdeas: [],\n  captions: [],\n  hashtags: [],\n  postingSchedule: {},\n  crossPlatformStrategy: {}\n};\n\n// Generate content ideas\nstrategy.contentIdeas = [\n  `Create a trending reel/short video about ${topic}`,\n  `Behind-the-scenes content showing ${topic} in action`,\n  `User testimonial or reaction video related to ${topic}`,\n  `Educational carousel post explaining ${topic}`,\n  `Challenge or interactive content around ${topic}`\n];\n\n// Generate captions\nstrategy.captions = [\n  `🔥 ${topic} is taking over! Here's what you need to know... #trending`,\n  `We're jumping on the ${topic} trend and here's why 👇`,\n  `POV: You discovered ${topic} and your feed will never be the same 😱`,\n  `Let's talk about ${topic} - the trend everyone's talking about 💬`\n];\n\n// Generate hashtags\nconst topicWords = topic.toLowerCase().replace(/[^a-z0-9\\s]/g, '').split(' ');\nstrategy.hashtags = [\n  `#${topicWords.join('')}`,\n  '#trending',\n  '#viral',\n  '#fyp',\n  '#foryou',\n  '#explore',\n  `#${topicWords[0]}trend`,\n  '#contentcreator',\n  '#socialmedia',\n  '#2024trends'\n];\n\n// Posting schedule\nstrategy.postingSchedule = {\n  bestTimes: ['6:00 PM - 9:00 PM', '12:00 PM - 1:00 PM', '7:00 AM - 9:00 AM'],\n  bestDays: ['Wednesday', 'Thursday', 'Friday'],\n  frequency: 'Post 1-2 times daily during trend peak',\n  urgency: 'High - trends have 3-7 day peak window'\n};\n\n// Cross-platform strategy\nstrategy.crossPlatformStrategy = {\n  TikTok: 'Lead with short-form video (15-30s), use trending audio',\n  Instagram: 'Reels + Stories + Carousel post combo',\n  YouTube: 'Shorts for quick reach, longer video for depth',\n  Twitter: 'Thread with key insights + poll for engagement',\n  Facebook: 'Share Instagram content + community discussion post',\n  LinkedIn: 'Professional angle on trend (if B2B relevant)'\n};\n\nstrategy.proTips = [\n  'Post within 24-48 hours while trend is hot',\n  'Add your unique perspective - don\\'t just copy',\n  'Engage with comments in first hour for algorithm boost',\n  'Use trending audio/sounds on video platforms',\n  'Create series content to ride the trend wave longer'\n];\n\nreturn { strategy };"
+      },
+      "id": "a8c4a615-d07f-4278-b069-abb5b38122df",
+      "name": "Content Strategy Generator Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        864,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Calculates a virality score (0-100) for content based on engagement metrics, growth rate, platform reach, and trend momentum. Input should include engagement data like views, likes, shares, comments, and time period.",
+        "jsCode": "const metrics = $input.params.metrics || $input.params;\n\n// Extract metrics with defaults\nconst views = parseInt(metrics.views) || 0;\nconst likes = parseInt(metrics.likes) || 0;\nconst shares = parseInt(metrics.shares) || 0;\nconst comments = parseInt(metrics.comments) || 0;\nconst followers = parseInt(metrics.followers) || 1000; // default baseline\nconst timeHours = parseInt(metrics.timeHours) || 24; // time since posted\n\n// Calculate engagement rate\nconst totalEngagement = likes + (shares * 3) + (comments * 2); // weighted\nconst engagementRate = (totalEngagement / Math.max(views, 1)) * 100;\n\n// Calculate reach score (relative to follower base)\nconst reachScore = Math.min((views / followers) * 10, 50);\n\n// Calculate velocity (engagement per hour)\nconst velocity = totalEngagement / timeHours;\nconst velocityScore = Math.min(velocity / 10, 25);\n\n// Calculate share ratio (shares indicate viral potential)\nconst shareRatio = (shares / Math.max(views, 1)) * 100;\nconst shareScore = Math.min(shareRatio * 200, 15);\n\n// Calculate comment engagement (indicates conversation)\nconst commentScore = Math.min((comments / Math.max(views, 1)) * 1000, 10);\n\n// Calculate final virality score (0-100)\nlet viralityScore = reachScore + velocityScore + shareScore + commentScore;\nviralityScore = Math.min(Math.round(viralityScore), 100);\n\n// Determine virality level\nlet viralityLevel = 'Low';\nlet recommendation = 'Content has limited viral potential';\n\nif (viralityScore >= 80) {\n  viralityLevel = 'Extremely High';\n  recommendation = '🔥 VIRAL ALERT! Amplify immediately across all platforms. Invest in paid promotion.';\n} else if (viralityScore >= 65) {\n  viralityLevel = 'High';\n  recommendation = '⚡ Strong viral potential! Boost with paid ads and cross-platform sharing.';\n} else if (viralityScore >= 45) {\n  viralityLevel = 'Moderate';\n  recommendation = '📈 Good engagement. Consider targeted promotion to push it further.';\n} else if (viralityScore >= 25) {\n  viralityLevel = 'Low-Moderate';\n  recommendation = '💡 Some potential. Optimize content and try different posting times.';\n} else {\n  viralityLevel = 'Low';\n  recommendation = '🔄 Rethink strategy. Analyze successful competitors and adjust approach.';\n}\n\nconst result = {\n  viralityScore: viralityScore,\n  viralityLevel: viralityLevel,\n  recommendation: recommendation,\n  breakdown: {\n    reachScore: Math.round(reachScore),\n    velocityScore: Math.round(velocityScore),\n    shareScore: Math.round(shareScore),\n    commentScore: Math.round(commentScore),\n    engagementRate: engagementRate.toFixed(2) + '%'\n  },\n  metrics: {\n    views: views,\n    likes: likes,\n    shares: shares,\n    comments: comments,\n    totalEngagement: totalEngagement,\n    engagementPerHour: Math.round(velocity)\n  },\n  insights: [\n    shareRatio > 2 ? '✅ High share rate indicates viral spread' : '⚠️ Low share rate - content not being shared widely',\n    velocity > 100 ? '✅ Fast engagement velocity' : '⚠️ Slow engagement growth',\n    engagementRate > 5 ? '✅ Strong engagement rate' : '⚠️ Low engagement rate',\n    comments > views * 0.01 ? '✅ High comment activity' : '⚠️ Limited conversation'\n  ]\n};\n\nreturn { viralityAnalysis: result };"
+      },
+      "id": "7cfeeb55-3ce1-406b-98e6-f19d07efa89d",
+      "name": "Virality Score Calculator Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        992,
+        224
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "Trend Forecasting Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Trend Forecasting Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Trend Forecasting Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Social Media Trends API Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Trend Forecasting Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "News & Articles API Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Trend Forecasting Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trend Analysis Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Trend Forecasting Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Strategy Generator Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Trend Forecasting Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Virality Score Calculator Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Trend Forecasting Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "82a125e3-dc0e-4b22-948b-8431cab44ab1",
+  "meta": {
+    "instanceId": "078003df1f7494fdc457aa8984547b89c69d4edb6a972e01ad5301446fcd5177"
+  },
+  "id": "pxAqE7qfqTt1MEIU",
+  "tags": []
+}

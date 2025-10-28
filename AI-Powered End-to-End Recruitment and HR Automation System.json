@@ -1,0 +1,828 @@
+{
+  "name": "AI-Powered End-to-End Recruitment and HR Automation System",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "filters": {
+          "labelIds": [
+            "CV",
+            "Resume",
+            "Application"
+          ]
+        }
+      },
+      "id": "7179dc0e-4f23-4e8e-ab1e-86f8441e8a18",
+      "name": "New CV Received",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -672,
+        104
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "requiredSkills",
+              "value": "<__PLACEHOLDER_VALUE__Required skills (comma-separated)__>",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "minExperience",
+              "value": "<__PLACEHOLDER_VALUE__Minimum years of experience__>",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "shortlistThreshold",
+              "value": 70,
+              "type": "number"
+            },
+            {
+              "id": "id-4",
+              "name": "hrEmail",
+              "value": "<__PLACEHOLDER_VALUE__HR manager email address__>",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "companyName",
+              "value": "<__PLACEHOLDER_VALUE__Your company name__>",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "googleSheetId",
+              "value": "<__PLACEHOLDER_VALUE__Google Sheet ID for candidate database__>",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c169a870-d1cc-41bf-bf29-43c824cdb409",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -448,
+        104
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "attachment_0",
+        "options": {}
+      },
+      "id": "265341d6-811e-4570-87f3-af7746229ff3",
+      "name": "Extract CV Content",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        104
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "You are an expert CV/Resume parser. Extract the following information from the provided CV text and return it in JSON format: name, email, phone, location, skills (array), experience (array with company, role, duration, description), education (array with degree, institution, year), certifications (array), summary. Be thorough and accurate.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "id": "8284701a-979a-49ad-a5b4-50c1db1089eb",
+      "name": "CV Parser Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4o"
+        },
+        "options": {}
+      },
+      "id": "49fa091a-0e22-4116-b391-1b630ebb61e5",
+      "name": "OpenAI GPT-4",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        72,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Configuration').first().json.googleSheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Candidates"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null
+        },
+        "options": {}
+      },
+      "id": "56d0c91b-d66d-454f-8a4a-34f31ecd5b86",
+      "name": "Store Candidate Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        800,
+        8
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "30ZFndh9kz0m3o1k",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Get candidate data from CV Parser Agent\nconst candidate = $input.item.json;\n\n// Get required skills and qualifications from Workflow Configuration\nconst config = $('Workflow Configuration').item.json;\nconst requiredSkills = config.requiredSkills || [];\nconst requiredExperience = config.requiredExperience || 0;\nconst requiredQualifications = config.requiredQualifications || [];\n\n// Extract candidate information\nconst candidateSkills = candidate.skills || [];\nconst candidateExperience = candidate.yearsOfExperience || 0;\nconst candidateQualifications = candidate.qualifications || [];\n\n// Calculate skills match\nlet matchedSkills = 0;\nlet skillsScore = 0;\n\nif (requiredSkills.length > 0) {\n  matchedSkills = requiredSkills.filter(skill => \n    candidateSkills.some(cSkill => \n      cSkill.toLowerCase().includes(skill.toLowerCase()) || \n      skill.toLowerCase().includes(cSkill.toLowerCase())\n    )\n  ).length;\n  skillsScore = (matchedSkills / requiredSkills.length) * 100;\n}\n\n// Calculate experience match\nlet experienceScore = 0;\nif (requiredExperience > 0) {\n  if (candidateExperience >= requiredExperience) {\n    experienceScore = 100;\n  } else {\n    experienceScore = (candidateExperience / requiredExperience) * 100;\n  }\n}\n\n// Calculate qualifications match\nlet matchedQualifications = 0;\nlet qualificationsScore = 0;\n\nif (requiredQualifications.length > 0) {\n  matchedQualifications = requiredQualifications.filter(qual => \n    candidateQualifications.some(cQual => \n      cQual.toLowerCase().includes(qual.toLowerCase()) || \n      qual.toLowerCase().includes(cQual.toLowerCase())\n    )\n  ).length;\n  qualificationsScore = (matchedQualifications / requiredQualifications.length) * 100;\n}\n\n// Calculate overall match score (weighted average)\nconst skillsWeight = 0.5;\nconst experienceWeight = 0.3;\nconst qualificationsWeight = 0.2;\n\nconst matchScore = Math.round(\n  (skillsScore * skillsWeight) + \n  (experienceScore * experienceWeight) + \n  (qualificationsScore * qualificationsWeight)\n);\n\n// Generate match details\nconst matchDetails = {\n  overallScore: matchScore,\n  skillsMatch: {\n    score: Math.round(skillsScore),\n    matched: matchedSkills,\n    required: requiredSkills.length,\n    details: `Matched ${matchedSkills} out of ${requiredSkills.length} required skills`\n  },\n  experienceMatch: {\n    score: Math.round(experienceScore),\n    candidateYears: candidateExperience,\n    requiredYears: requiredExperience,\n    details: `Candidate has ${candidateExperience} years, ${requiredExperience} years required`\n  },\n  qualificationsMatch: {\n    score: Math.round(qualificationsScore),\n    matched: matchedQualifications,\n    required: requiredQualifications.length,\n    details: `Matched ${matchedQualifications} out of ${requiredQualifications.length} required qualifications`\n  },\n  recommendation: matchScore >= 70 ? 'Highly Recommended' : matchScore >= 50 ? 'Recommended' : 'Not Recommended'\n};\n\n// Return candidate data with match score and details\nreturn {\n  json: {\n    ...candidate,\n    matchScore: matchScore,\n    matchDetails: matchDetails\n  }\n};"
+      },
+      "id": "3a119058-80ab-4f59-9e11-e8b60fc84bd5",
+      "name": "Calculate Match Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        8
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Calculate Match Score').item.json.matchScore }}",
+              "rightValue": "={{ $('Workflow Configuration').first().json.shortlistThreshold }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b3076c28-450c-4d25-8741-7a1238450ded",
+      "name": "Check If Shortlisted",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        8
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Configuration').first().json.googleSheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Candidates"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "Shortlisted",
+            "shortlistedDate": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "status",
+            "shortlistedDate"
+          ],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "shortlistedDate",
+              "displayName": "shortlistedDate",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4e7e75aa-4476-49d0-8635-5d7679e18f52",
+      "name": "Update Shortlist Status",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1472,
+        8
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "30ZFndh9kz0m3o1k",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "You are an interview scheduling assistant. Based on the shortlisted candidate information provided, schedule an interview by: 1) Finding available time slots in the calendar for the next 7 days, 2) Creating a calendar event with appropriate title and description, 3) Sending an email invitation to the candidate with interview details. Be professional and include all necessary information.",
+        "options": {}
+      },
+      "id": "76371e61-34c1-4879-af5e-ebdd1defaa32",
+      "name": "Interview Scheduler Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1752,
+        8
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4o"
+        },
+        "options": {}
+      },
+      "id": "998b401e-14b0-4c0d-bf7f-8e2ddcb55f10",
+      "name": "OpenAI GPT-4 Scheduler",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1696,
+        232
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "additionalFields": {}
+      },
+      "id": "bbd9d9ea-db89-41e7-949b-f47299c8d217",
+      "name": "Google Calendar Tool",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1824,
+        232
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI('candidateEmail', 'Email address of the candidate') }}",
+        "subject": "={{ $fromAI('emailSubject', 'Subject line for the interview invitation') }}",
+        "message": "={{ $fromAI('emailBody', 'Full email body with interview details') }}",
+        "options": {}
+      },
+      "id": "d4714ad9-fe5f-44c6-b55f-069bf146ef75",
+      "name": "Gmail Tool",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        1952,
+        232
+      ],
+      "webhookId": "b3655d3e-ec86-491b-9e2e-bd685f3a3a52"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "845634ef-8bfa-4809-b2e1-f678a82a13e1",
+      "name": "Daily Reminder Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -672,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Configuration').first().json.googleSheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Candidates"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Interview Date",
+              "lookupValue": "={{ $now.toISO() }}"
+            },
+            {
+              "lookupColumn": "Interview Status",
+              "lookupValue": "Scheduled"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "40cc1ea5-1327-4983-86f0-7048ee7e8617",
+      "name": "Get Upcoming Interviews",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -448,
+        432
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "30ZFndh9kz0m3o1k",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Filter interviews happening in the next 24 hours that need reminders\nconst now = new Date();\nconst twentyFourHoursFromNow = new Date(now.getTime() + 24 * 60 * 60 * 1000);\n\nconst interviewsNeedingReminders = [];\n\n// Process all input items\nfor (const item of $input.all()) {\n  const interviewDate = new Date(item.json.interviewDate);\n  const reminderSent = item.json.reminderSent || false;\n  \n  // Check if interview is within next 24 hours and reminder hasn't been sent\n  if (interviewDate >= now && interviewDate <= twentyFourHoursFromNow && !reminderSent) {\n    interviewsNeedingReminders.push(item.json);\n  }\n}\n\n// Return filtered candidates needing reminders\nreturn interviewsNeedingReminders.map(candidate => ({ json: candidate }));"
+      },
+      "id": "e422796e-94de-49d4-8fdc-aa6fc0e200bc",
+      "name": "Filter Interviews Needing Reminders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.candidateEmail }}",
+        "subject": "=Interview Reminder - Tomorrow at {{ $json.interviewTime }}",
+        "message": "=Dear {{ $json.candidateName }},\n\nThis is a friendly reminder about your upcoming interview scheduled for tomorrow.\n\n<strong>Interview Details:</strong>\n<ul>\n  <li><strong>Date:</strong> {{ $json.interviewDate }}</li>\n  <li><strong>Time:</strong> {{ $json.interviewTime }}</li>\n  <li><strong>Location/Link:</strong> {{ $json.interviewLocation }}</li>\n  <li><strong>Interviewer:</strong> {{ $json.interviewerName }}</li>\n</ul>\n\nPlease ensure you are available 5 minutes before the scheduled time. If you need to reschedule or have any questions, please let us know as soon as possible.\n\nWe look forward to speaking with you!\n\nBest regards,\nHR Team",
+        "options": {}
+      },
+      "id": "8aa5fae4-134d-44ef-8f78-008b9d2c0105",
+      "name": "Send Interview Reminders",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        432
+      ],
+      "webhookId": "1233522b-abb0-4f47-a012-b675910cc04e"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "dca77850-9351-416d-8241-2e90112e3bb3",
+      "name": "Weekly Analytics Report",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -672,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Configuration').first().json.googleSheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Candidates"
+        },
+        "options": {}
+      },
+      "id": "05a84af2-dfeb-422a-b849-8be66c37f758",
+      "name": "Get All Candidates Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -448,
+        656
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "30ZFndh9kz0m3o1k",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generate Comprehensive Analytics Report\nconst candidates = $input.all();\n\n// Initialize counters\nlet totalApplicants = candidates.length;\nlet shortlistedCount = 0;\nlet interviewsScheduled = 0;\nlet interviewsCompleted = 0;\nlet timeToHireSum = 0;\nlet timeToHireCount = 0;\nconst skillsMap = {};\nconst sourceMap = {};\n\n// Get current date and week boundaries\nconst now = $now.toMillis();\nconst oneWeekAgo = now - (7 * 24 * 60 * 60 * 1000);\nconst twoWeeksAgo = now - (14 * 24 * 60 * 60 * 1000);\n\n// Current week and previous week counters\nlet currentWeekApplicants = 0;\nlet previousWeekApplicants = 0;\nlet currentWeekShortlisted = 0;\nlet previousWeekShortlisted = 0;\n\n// Process each candidate\nfor (const candidate of candidates) {\n  const data = candidate.json;\n  \n  // Count shortlisted candidates\n  if (data.shortlisted === true || data.status === 'shortlisted') {\n    shortlistedCount++;\n  }\n  \n  // Count interviews\n  if (data.interviewScheduled === true || data.interviewDate) {\n    interviewsScheduled++;\n  }\n  \n  if (data.interviewCompleted === true || data.status === 'interviewed') {\n    interviewsCompleted++;\n  }\n  \n  // Calculate time-to-hire (from application to hire date)\n  if (data.hireDate && data.applicationDate) {\n    const applicationTime = new Date(data.applicationDate).getTime();\n    const hireTime = new Date(data.hireDate).getTime();\n    const daysToHire = (hireTime - applicationTime) / (1000 * 60 * 60 * 24);\n    timeToHireSum += daysToHire;\n    timeToHireCount++;\n  }\n  \n  // Track skills\n  if (data.skills && Array.isArray(data.skills)) {\n    for (const skill of data.skills) {\n      skillsMap[skill] = (skillsMap[skill] || 0) + 1;\n    }\n  }\n  \n  // Track application sources\n  if (data.source) {\n    sourceMap[data.source] = (sourceMap[data.source] || 0) + 1;\n  }\n  \n  // Week-over-week comparison\n  if (data.applicationDate) {\n    const appTime = new Date(data.applicationDate).getTime();\n    if (appTime >= oneWeekAgo) {\n      currentWeekApplicants++;\n      if (data.shortlisted === true || data.status === 'shortlisted') {\n        currentWeekShortlisted++;\n      }\n    } else if (appTime >= twoWeeksAgo && appTime < oneWeekAgo) {\n      previousWeekApplicants++;\n      if (data.shortlisted === true || data.status === 'shortlisted') {\n        previousWeekShortlisted++;\n      }\n    }\n  }\n}\n\n// Calculate average time-to-hire\nconst avgTimeToHire = timeToHireCount > 0 ? (timeToHireSum / timeToHireCount).toFixed(1) : 0;\n\n// Get top 10 skills\nconst topSkills = Object.entries(skillsMap)\n  .sort((a, b) => b[1] - a[1])\n  .slice(0, 10)\n  .map(([skill, count]) => ({ skill, count }));\n\n// Get source analysis\nconst sourceAnalysis = Object.entries(sourceMap)\n  .sort((a, b) => b[1] - a[1])\n  .map(([source, count]) => ({ \n    source, \n    count, \n    percentage: ((count / totalApplicants) * 100).toFixed(1) \n  }));\n\n// Calculate week-over-week changes\nconst applicantsChange = previousWeekApplicants > 0 \n  ? (((currentWeekApplicants - previousWeekApplicants) / previousWeekApplicants) * 100).toFixed(1)\n  : 0;\n  \nconst shortlistedChange = previousWeekShortlisted > 0\n  ? (((currentWeekShortlisted - previousWeekShortlisted) / previousWeekShortlisted) * 100).toFixed(1)\n  : 0;\n\n// Calculate conversion rates\nconst shortlistRate = totalApplicants > 0 ? ((shortlistedCount / totalApplicants) * 100).toFixed(1) : 0;\nconst interviewRate = shortlistedCount > 0 ? ((interviewsScheduled / shortlistedCount) * 100).toFixed(1) : 0;\nconst completionRate = interviewsScheduled > 0 ? ((interviewsCompleted / interviewsScheduled) * 100).toFixed(1) : 0;\n\n// Generate report\nconst report = {\n  reportDate: $now.toISO(),\n  reportPeriod: 'Last 7 Days',\n  \n  summary: {\n    totalApplicants,\n    shortlistedCount,\n    interviewsScheduled,\n    interviewsCompleted,\n    avgTimeToHire: `${avgTimeToHire} days`\n  },\n  \n  conversionRates: {\n    shortlistRate: `${shortlistRate}%`,\n    interviewRate: `${interviewRate}%`,\n    completionRate: `${completionRate}%`\n  },\n  \n  weekOverWeek: {\n    applicants: {\n      current: currentWeekApplicants,\n      previous: previousWeekApplicants,\n      change: `${applicantsChange}%`\n    },\n    shortlisted: {\n      current: currentWeekShortlisted,\n      previous: previousWeekShortlisted,\n      change: `${shortlistedChange}%`\n    }\n  },\n  \n  topSkills,\n  \n  sourceAnalysis,\n  \n  // Chart data for visualization\n  chartData: {\n    funnelChart: [\n      { stage: 'Applications', count: totalApplicants },\n      { stage: 'Shortlisted', count: shortlistedCount },\n      { stage: 'Interviews Scheduled', count: interviewsScheduled },\n      { stage: 'Interviews Completed', count: interviewsCompleted }\n    ],\n    skillsChart: topSkills,\n    sourceChart: sourceAnalysis\n  }\n};\n\nreturn [{ json: report }];"
+      },
+      "id": "150c0300-6aba-4fe9-bd9f-a7909a0e87f7",
+      "name": "Generate Analytics Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Workflow Configuration').first().json.hrEmail }}",
+        "subject": "Weekly Recruitment Analytics Report",
+        "message": "={{ $('Generate Analytics Report').first().json.htmlReport }}",
+        "options": {}
+      },
+      "id": "a7f52f39-2d81-4cec-af93-0763f5a11e90",
+      "name": "Send Analytics Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        656
+      ],
+      "webhookId": "78747d39-41e9-4f8e-9038-a76028ad580c"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Check for duplicate candidates by email or phone in Google Sheets\n// This code queries existing candidates and compares email/phone\n// Returns isDuplicate: true/false and duplicateId if found\n\nconst currentItem = $input.item.json;\nconst candidateEmail = currentItem.email?.toLowerCase().trim();\nconst candidatePhone = currentItem.phone?.replace(/\\D/g, '');\n\n// Get all existing candidates from Google Sheets\n// Assuming 'Store Candidate Data' node has stored candidates previously\nconst existingCandidates = $('Store Candidate Data').all();\n\nlet isDuplicate = false;\nlet duplicateId = null;\nlet duplicateReason = null;\n\n// Check for duplicates\nfor (const candidate of existingCandidates) {\n  const existingEmail = candidate.json.email?.toLowerCase().trim();\n  const existingPhone = candidate.json.phone?.replace(/\\D/g, '');\n  const existingId = candidate.json.id || candidate.json.rowNumber;\n  \n  // Check email match\n  if (candidateEmail && existingEmail && candidateEmail === existingEmail) {\n    isDuplicate = true;\n    duplicateId = existingId;\n    duplicateReason = 'email';\n    break;\n  }\n  \n  // Check phone match\n  if (candidatePhone && existingPhone && candidatePhone === existingPhone) {\n    isDuplicate = true;\n    duplicateId = existingId;\n    duplicateReason = 'phone';\n    break;\n  }\n}\n\n// Return the result with original data plus duplicate check results\nreturn {\n  ...currentItem,\n  isDuplicate,\n  duplicateId,\n  duplicateReason,\n  checkedAt: new Date().toISOString()\n};"
+      },
+      "id": "9651fe03-f27d-4109-85c3-1a71c4ee598e",
+      "name": "Check for Duplicates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        104
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Check for Duplicates').item.json.isDuplicate }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8286cfe2-0d28-4693-98e5-95fd4adbde94",
+      "name": "Is Duplicate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        576,
+        104
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Workflow Configuration').first().json.hrEmail }}",
+        "subject": "Duplicate Application Detected",
+        "message": "=<p>A duplicate application has been detected.</p>\n<p><strong>Candidate Name:</strong> {{ $('CV Parser Agent').first().json.candidateName }}</p>\n<p><strong>Email:</strong> {{ $('CV Parser Agent').first().json.email }}</p>\n<p><strong>Previous Application Date:</strong> {{ $('Check for Duplicates').first().json.previousApplicationDate }}</p>\n<p>This candidate has already applied for a position. Please review their previous application before proceeding.</p>",
+        "options": {}
+      },
+      "id": "fafaca37-a5d8-47ab-a3e4-a06284a74d17",
+      "name": "Notify Duplicate Application",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        800,
+        200
+      ],
+      "webhookId": "96db4f5c-c4c2-4846-b381-43db504bdf6c"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "New CV Received": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Extract CV Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract CV Content": {
+      "main": [
+        [
+          {
+            "node": "CV Parser Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI GPT-4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "CV Parser Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CV Parser Agent": {
+      "main": [
+        [
+          {
+            "node": "Check for Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check for Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Is Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Duplicate": {
+      "main": [
+        [
+          {
+            "node": "Notify Duplicate Application",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Store Candidate Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Candidate Data": {
+      "main": [
+        [
+          {
+            "node": "Calculate Match Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Match Score": {
+      "main": [
+        [
+          {
+            "node": "Check If Shortlisted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check If Shortlisted": {
+      "main": [
+        [
+          {
+            "node": "Update Shortlist Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Shortlist Status": {
+      "main": [
+        [
+          {
+            "node": "Interview Scheduler Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI GPT-4 Scheduler": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Interview Scheduler Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Interview Scheduler Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Interview Scheduler Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Reminder Check": {
+      "main": [
+        [
+          {
+            "node": "Get Upcoming Interviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Upcoming Interviews": {
+      "main": [
+        [
+          {
+            "node": "Filter Interviews Needing Reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Interviews Needing Reminders": {
+      "main": [
+        [
+          {
+            "node": "Send Interview Reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Analytics Report": {
+      "main": [
+        [
+          {
+            "node": "Get All Candidates Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Candidates Data": {
+      "main": [
+        [
+          {
+            "node": "Generate Analytics Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Analytics Report": {
+      "main": [
+        [
+          {
+            "node": "Send Analytics Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d012e9d8-14ab-4e84-9f3c-9a8565a71ac2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "078003df1f7494fdc457aa8984547b89c69d4edb6a972e01ad5301446fcd5177"
+  },
+  "id": "mg7eHjSzfNvXf5jW",
+  "tags": []
+}

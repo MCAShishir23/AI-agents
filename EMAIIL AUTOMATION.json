@@ -1,0 +1,1008 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "id": "cc01f5a9-a2e1-4afe-aaa8-a1a3183f6875",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -928,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "crmApiUrl",
+              "value": "<__PLACEHOLDER_VALUE__CRM API endpoint URL__>",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "analyticsApiUrl",
+              "value": "<__PLACEHOLDER_VALUE__Analytics database API URL__>",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "driveFolderId",
+              "value": "<__PLACEHOLDER_VALUE__Google Drive folder ID for attachments__>",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "slackChannel",
+              "value": "<__PLACEHOLDER_VALUE__Slack channel ID for notifications__>",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "telegramChatId",
+              "value": "<__PLACEHOLDER_VALUE__Telegram chat ID for alerts__>",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "followUpDelayHours",
+              "value": 48,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c83b2d8c-d50f-4345-87d9-fb6b4e5ed400",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -704,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the incoming email and extract the following information:\n\n**Email Details:**\n- Sender: {{ $json.from }}\n- Subject: {{ $json.subject }}\n- Content: {{ $json.textPlain || $json.textHtml }}\n- Has Attachments: {{ $json.hasAttachments }}\n\n**Your Task:**\n1. Categorize this email into ONE of these types: Lead, Complaint, Payment, General_Inquiry, or Spam\n2. Detect the sentiment: Positive, Neutral, or Negative\n3. Extract key entities: sender name, company name (if mentioned), order ID (if mentioned)\n4. Provide a brief summary (2-3 sentences)\n\nRespond with structured data only.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "id": "47d6a431-16e8-4079-a513-04799bfcee57",
+      "name": "Email Analysis Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -480,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "08fb572b-220f-425b-8e2c-25abe6e5a9b3",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -464,
+        848
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"emailType\": {\n      \"type\": \"string\",\n      \"enum\": [\"Lead\", \"Complaint\", \"Payment\", \"General_Inquiry\", \"Spam\"]\n    },\n    \"sentiment\": {\n      \"type\": \"string\",\n      \"enum\": [\"Positive\", \"Neutral\", \"Negative\"]\n    },\n    \"senderName\": {\n      \"type\": \"string\"\n    },\n    \"companyName\": {\n      \"type\": \"string\"\n    },\n    \"orderId\": {\n      \"type\": \"string\"\n    },\n    \"summary\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\"emailType\", \"sentiment\", \"summary\"]\n}"
+      },
+      "id": "1dbc7d27-d88c-4e27-9874-df026a35ef45",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -336,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.emailType }}",
+                    "rightValue": "Lead",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Lead"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.emailType }}",
+                    "rightValue": "Complaint",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Complaint"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.emailType }}",
+                    "rightValue": "Payment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Payment"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.emailType }}",
+                    "rightValue": "General_Inquiry",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "General"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "30108384-ec14-44a4-a18a-0f9f49f55277",
+      "name": "Route by Email Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        -128,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a professional sales assistant for a business. A new lead email has been received.\n\n**Email Context:**\n- From: {{ $json.senderName || \"Unknown\" }}\n- Company: {{ $json.companyName || \"Not specified\" }}\n- Summary: {{ $json.summary }}\n- Sentiment: {{ $json.sentiment }}\n\n**Your Tasks:**\n1. Send a welcome email in Hinglish (mix of Hindi and English) with a polite, professional tone\n2. Add this lead to the CRM using the CRM API Tool\n3. Notify the sales team via Slack\n4. If there are attachments, save them to Google Drive\n\n**Email Template Guidelines:**\n- Greet warmly in Hinglish\n- Thank them for reaching out\n- Mention that someone will contact them within 24 hours\n- Keep it brief and friendly\n\nExecute all tasks automatically.",
+        "options": {}
+      },
+      "id": "85ad3a79-e15d-4adf-9eff-a7f7ea39b3c4",
+      "name": "Lead Response Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        288,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a customer support manager handling a complaint.\n\n**Complaint Details:**\n- From: {{ $json.senderName || \"Customer\" }}\n- Company: {{ $json.companyName || \"Not specified\" }}\n- Order ID: {{ $json.orderId || \"Not mentioned\" }}\n- Summary: {{ $json.summary }}\n- Sentiment: {{ $json.sentiment }}\n\n**Your Tasks:**\n1. Send an acknowledgment email in Hinglish showing empathy and professionalism\n2. Alert the manager immediately via Slack and Telegram\n3. Log this as high priority\n\n**Email Guidelines:**\n- Apologize sincerely in Hinglish\n- Acknowledge their concern\n- Assure them it will be resolved within 24-48 hours\n- Provide a reference number if order ID exists\n- Maintain a respectful, empathetic tone\n\nExecute all tasks.",
+        "options": {}
+      },
+      "id": "8639f501-9fe2-4333-924a-9e1b3bfc3269",
+      "name": "Complaint Response Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        288,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a payment processing assistant.\n\n**Payment Email Details:**\n- From: {{ $json.senderName || \"Customer\" }}\n- Order ID: {{ $json.orderId || \"Not specified\" }}\n- Summary: {{ $json.summary }}\n\n**Your Tasks:**\n1. Send a payment confirmation email in Hinglish\n2. Generate and send invoice (mention invoice will be attached)\n3. Update payment status in database\n\n**Email Guidelines:**\n- Thank them for the payment in Hinglish\n- Confirm the order ID and amount received\n- Mention invoice is attached\n- Provide customer support contact\n- Keep tone professional and grateful\n\nExecute all tasks.",
+        "options": {}
+      },
+      "id": "565176b8-8492-4a28-a04e-0977d6128691",
+      "name": "Payment Response Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        288,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a general customer service assistant.\n\n**Inquiry Details:**\n- From: {{ $json.senderName || \"Customer\" }}\n- Summary: {{ $json.summary }}\n- Sentiment: {{ $json.sentiment }}\n\n**Your Task:**\n1. Send a helpful response in Hinglish addressing their inquiry\n2. Be polite, professional, and informative\n\n**Email Guidelines:**\n- Greet warmly in Hinglish\n- Address their question or concern\n- Provide relevant information\n- Offer further assistance\n- Sign off professionally\n\nGenerate and send the response.",
+        "options": {}
+      },
+      "id": "fda5a2c6-184d-4a95-84f5-bbe84f22157a",
+      "name": "General Inquiry Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        288,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "21797545-2789-47c5-9afd-bb1c35640b23",
+      "name": "OpenAI Model - Lead",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        32
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "e3048d5c-5fc8-40fa-a14f-9ccf4a9ee320",
+      "name": "OpenAI Model - Complaint",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        288,
+        432
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "53b1c6e2-10d5-4106-bd0e-824bb26a074d",
+      "name": "OpenAI Model - Payment",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        352,
+        832
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "d1bd6d75-7c2d-4d04-b647-b345394e1904",
+      "name": "OpenAI Model - General",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        352,
+        1344
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI('recipient_email', 'Email address of the recipient') }}",
+        "subject": "={{ $fromAI('email_subject', 'Subject line for the email') }}",
+        "message": "={{ $fromAI('email_body_html', 'HTML body of the email to send') }}",
+        "options": {}
+      },
+      "id": "2dd53377-24fb-4eb5-9474-8cb3dc57ffe8",
+      "name": "Gmail Tool",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        32
+      ],
+      "webhookId": "e49e0087-c270-4375-839f-2c0cc79d6a6d"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $fromAI('slack_channel', 'Slack channel ID or name') }}"
+        },
+        "text": "={{ $fromAI('notification_message', 'Notification message to send to Slack') }}",
+        "otherOptions": {}
+      },
+      "id": "cf96503a-4b15-4341-8697-652674304f15",
+      "name": "Slack Notification Tool",
+      "type": "n8n-nodes-base.slackTool",
+      "typeVersion": 2.3,
+      "position": [
+        352,
+        32
+      ],
+      "webhookId": "f0a90153-4cbd-411e-beb4-e5d39468b657"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $fromAI('telegram_chat_id', 'Telegram chat ID for alerts') }}",
+        "text": "={{ $fromAI('alert_message', 'Alert message to send via Telegram') }}",
+        "additionalFields": {}
+      },
+      "id": "70405754-db00-4db1-9587-6c77d2cc0cd6",
+      "name": "Telegram Alert Tool",
+      "type": "n8n-nodes-base.telegramTool",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        432
+      ],
+      "webhookId": "bab64c73-898f-4904-aee4-cf32a0ee8e60"
+    },
+    {
+      "parameters": {
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "e3ca519f-7e79-4e16-9891-72be5e6523a5",
+      "name": "Google Drive Tool",
+      "type": "n8n-nodes-base.googleDriveTool",
+      "typeVersion": 3,
+      "position": [
+        480,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this tool to make HTTP requests to external APIs like CRM systems. Provide the full API endpoint URL and any required data in JSON format.",
+        "method": "POST",
+        "url": "={{ $fromAI('api_endpoint', 'API endpoint URL to call') }}",
+        "options": {}
+      },
+      "id": "50e8dec3-70bf-44d7-82c4-d9582b698e54",
+      "name": "CRM API Tool",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        608,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Gmail Trigger').item.json.hasAttachments }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "714d438c-b6ab-4639-a379-477a47015c9d",
+      "name": "Check for Attachments",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        816,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "attachment",
+        "name": "={{ $('Gmail Trigger').item.json.subject }}_{{ $('Gmail Trigger').item.json.date }}_attachment",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Configuration').first().json.driveFolderId }}"
+        },
+        "options": {}
+      },
+      "id": "9b65d449-0d18-4e3f-a19c-4cc5c7e1d6b2",
+      "name": "Save Attachments to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1040,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "logTimestamp",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "emailFrom",
+              "value": "={{ $('Gmail Trigger').item.json.from }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "emailSubject",
+              "value": "={{ $('Gmail Trigger').item.json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "emailType",
+              "value": "={{ $('Email Analysis Agent').item.json.emailType }}",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "sentiment",
+              "value": "={{ $('Email Analysis Agent').item.json.sentiment }}",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "responseStatus",
+              "value": "sent",
+              "type": "string"
+            },
+            {
+              "id": "id-7",
+              "name": "hasAttachments",
+              "value": "={{ $('Gmail Trigger').item.json.hasAttachments }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "69168210-d523-4a36-b5b4-a11396706b5a",
+      "name": "Log Email Activity",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1264,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Workflow Configuration').first().json.analyticsApiUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "5724cedc-f280-45db-ad6f-2a5aef186b7e",
+      "name": "Store Analytics Data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1488,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Configuration').first().json.slackChannel }}"
+        },
+        "text": "=🚨 SPAM DETECTED 🚨\n\nFrom: {{ $('Gmail Trigger').item.json.from }}\nSubject: {{ $('Gmail Trigger').item.json.subject }}\nSummary: {{ $json.summary }}\n\nPlease review immediately.",
+        "otherOptions": {}
+      },
+      "id": "71a15f6a-7b95-4164-90f9-946fb36ec6bc",
+      "name": "Alert on Spam Detection",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        -128,
+        736
+      ],
+      "webhookId": "7a48d38c-e73d-41e6-8391-03c791f3a938"
+    },
+    {
+      "parameters": {
+        "amount": "={{ $('Workflow Configuration').first().json.followUpDelayHours }}",
+        "unit": "hours"
+      },
+      "id": "c87d3be0-36eb-4251-9ec4-010a1625060f",
+      "name": "Wait for Follow-up",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1712,
+        400
+      ],
+      "webhookId": "76fc1893-896c-4171-9256-7fd1925feed4"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Gmail Trigger').item.json.from }}",
+        "subject": "={{ 'Follow-up: ' + $('Gmail Trigger').item.json.subject }}",
+        "message": "=Namaste {{ $('Email Analysis Agent').item.json.senderName || \"ji\" }},\n\nHumne aapka email receive kiya tha aur response bhi bheja tha. Kya aapko koi aur help chahiye?\n\nWe had received your email and sent a response. Do you need any further assistance?\n\nPlease feel free to reach out anytime.\n\nRegards,\nSupport Team",
+        "options": {}
+      },
+      "id": "d25e1ee0-f093-45a8-a7c1-7935fe6e0b9d",
+      "name": "Send Follow-up Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1936,
+        400
+      ],
+      "webhookId": "d5e30bac-9df3-4f2c-86e3-0edf28090659"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Email Analysis Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Email Analysis Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Email Analysis Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Analysis Agent": {
+      "main": [
+        [
+          {
+            "node": "Route by Email Type",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert on Spam Detection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Email Type": {
+      "main": [
+        [
+          {
+            "node": "Lead Response Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Complaint Response Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Payment Response Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "General Inquiry Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Model - Lead": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Lead Response Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Model - Complaint": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Complaint Response Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Model - Payment": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Payment Response Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Model - General": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "General Inquiry Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Lead Response Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Complaint Response Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Payment Response Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "General Inquiry Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Notification Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Lead Response Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Complaint Response Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Alert Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Complaint Response Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Lead Response Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM API Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Lead Response Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Response Agent": {
+      "main": [
+        [
+          {
+            "node": "Check for Attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complaint Response Agent": {
+      "main": [
+        [
+          {
+            "node": "Check for Attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payment Response Agent": {
+      "main": [
+        [
+          {
+            "node": "Check for Attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "General Inquiry Agent": {
+      "main": [
+        [
+          {
+            "node": "Check for Attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check for Attachments": {
+      "main": [
+        [
+          {
+            "node": "Save Attachments to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Email Activity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Attachments to Drive": {
+      "main": [
+        [
+          {
+            "node": "Log Email Activity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Email Activity": {
+      "main": [
+        [
+          {
+            "node": "Store Analytics Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Analytics Data": {
+      "main": [
+        [
+          {
+            "node": "Wait for Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Send Follow-up Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f0faabd3-a3ec-4e98-af38-03912e9ff59e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "078003df1f7494fdc457aa8984547b89c69d4edb6a972e01ad5301446fcd5177"
+  },
+  "id": "v7d0VpqELj7RUuEV",
+  "tags": []
+}

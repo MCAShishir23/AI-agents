@@ -1,0 +1,435 @@
+{
+  "name": "AI Social Media Manager with Auto-Scheduling and Engagement",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "e766d036-9dcf-4d2f-92f2-c76fc9626b4d",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "contentSheetId",
+              "value": "<__PLACEHOLDER_VALUE__Google Sheet ID for content schedule__>",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "resultsSheetId",
+              "value": "<__PLACEHOLDER_VALUE__Google Sheet ID for logging results__>",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "brandVoice",
+              "value": "Professional, engaging, and friendly",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "hashtagCount",
+              "value": 5,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "dec37e78-f816-401a-a474-45f49bc7f2f2",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        704,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Configuration').first().json.contentSheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Content Schedule"
+        },
+        "options": {
+          "returnFirstMatch": false
+        }
+      },
+      "id": "4df0235d-b669-4ac2-9b8e-134107aebe67",
+      "name": "Get Content Schedule",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        928,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "30ZFndh9kz0m3o1k",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Social Media Manager AI. Your role is to:\n\n1. Review the content schedule from the input data\n2. For each post that is scheduled for today:\n   - Generate engaging captions using the Caption Generator Tool\n   - Generate relevant hashtags using the Hashtag Generator Tool\n   - Post to the appropriate platform (Twitter, LinkedIn, or Facebook) using the respective tools\n   - Track engagement metrics\n\n3. Brand voice: {{ $json.brandVoice }}\n4. Target hashtag count: {{ $json.hashtagCount }}\n\nInput data contains: platform, content_topic, scheduled_date, and any additional context.\n\nAfter posting, return a summary with post IDs, platforms, and timestamps.",
+        "options": {}
+      },
+      "id": "8135643a-d084-463b-98c2-d4b81a05019c",
+      "name": "Social Media Manager Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1464,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4o"
+        },
+        "options": {}
+      },
+      "id": "96c80b6b-5965-4231-bb67-d7033581eb92",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1152,
+        272
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "c2808753-8246-4b30-a309-95641d28623b",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "text": "={{ $fromAI('tweet_text', 'The complete tweet text with caption and hashtags') }}",
+        "additionalFields": {}
+      },
+      "id": "5b41bf20-a4e8-48b0-bd13-e57376a5755f",
+      "name": "Twitter Tool",
+      "type": "n8n-nodes-base.twitterTool",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "text": "={{ $fromAI('post_text', 'The complete LinkedIn post text with caption and hashtags') }}",
+        "additionalFields": {}
+      },
+      "id": "c2b2a245-d53e-4f92-94c4-6b6e3ac35580",
+      "name": "LinkedIn Tool",
+      "type": "n8n-nodes-base.linkedInTool",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "httpRequestMethod": "POST",
+        "node": "={{ $fromAI('facebook_endpoint', 'Facebook Graph API endpoint for posting') }}",
+        "options": {
+          "queryParametersJson": "={{ $fromAI('post_data', 'Facebook post data including message and other parameters', 'json') }}"
+        }
+      },
+      "id": "c5b861da-e0cb-4cf2-bb0b-f3fdf0086852",
+      "name": "Facebook Tool",
+      "type": "n8n-nodes-base.facebookGraphApiTool",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Generates relevant and trending hashtags based on the content topic and platform. Returns an array of hashtags.",
+        "jsCode": "const topic = $input.topic || 'general';\nconst platform = $input.platform || 'twitter';\nconst count = $input.count || 5;\n\n// Simulate hashtag generation based on topic\nconst hashtags = [];\nconst topicWords = topic.toLowerCase().split(' ');\n\n// Add topic-based hashtags\ntopicWords.forEach(word => {\n  if (word.length > 3) {\n    hashtags.push(`#${word.charAt(0).toUpperCase() + word.slice(1)}`);\n  }\n});\n\n// Add platform-specific trending hashtags\nconst trendingHashtags = {\n  twitter: ['#TrendingNow', '#Viral', '#MustRead'],\n  linkedin: ['#Professional', '#CareerGrowth', '#Leadership'],\n  facebook: ['#Community', '#Inspiration', '#LifeStyle']\n};\n\nhashtags.push(...(trendingHashtags[platform.toLowerCase()] || trendingHashtags.twitter).slice(0, count - hashtags.length));\n\nreturn { hashtags: hashtags.slice(0, count) };"
+      },
+      "id": "e643312c-236e-4417-9ce8-1d8ff14f6e9b",
+      "name": "Hashtag Generator Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        1792,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Generates engaging captions for social media posts based on the content topic, platform, and brand voice.",
+        "jsCode": "const topic = $input.topic || 'Update';\nconst platform = $input.platform || 'twitter';\nconst brandVoice = $input.brandVoice || 'professional';\n\n// Platform-specific caption styles\nconst captionTemplates = {\n  twitter: [\n    `🚀 ${topic} - Let's dive in!`,\n    `💡 Exciting news about ${topic}!`,\n    `✨ Here's what you need to know about ${topic}`\n  ],\n  linkedin: [\n    `I'm excited to share insights on ${topic}.`,\n    `${topic}: A professional perspective.`,\n    `Let's discuss ${topic} and its impact.`\n  ],\n  facebook: [\n    `Hey everyone! Let's talk about ${topic} 🎉`,\n    `${topic} - Join the conversation!`,\n    `Sharing some thoughts on ${topic} with our community.`\n  ]\n};\n\nconst templates = captionTemplates[platform.toLowerCase()] || captionTemplates.twitter;\nconst caption = templates[Math.floor(Math.random() * templates.length)];\n\nreturn { caption };"
+      },
+      "id": "1574d6b3-930b-4eef-bb52-4f72c0315948",
+      "name": "Caption Generator Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        1920,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Workflow Configuration').first().json.resultsSheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Post Results"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $now.format('yyyy-MM-dd HH:mm:ss') }}",
+            "Platform": "={{ $json.platform }}",
+            "Post ID": "={{ $json.post_id }}",
+            "Status": "={{ $json.status }}",
+            "Message": "={{ $json.message }}"
+          },
+          "matchingColumns": [
+            "Date"
+          ],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Platform",
+              "displayName": "Platform",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Post ID",
+              "displayName": "Post ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c2addebf-75b6-43fb-a821-f3e9b173ee5b",
+      "name": "Log Post Results",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2128,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "30ZFndh9kz0m3o1k",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Get Content Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Content Schedule": {
+      "main": [
+        [
+          {
+            "node": "Social Media Manager Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Social Media Manager Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Social Media Manager Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Twitter Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Social Media Manager Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Social Media Manager Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Social Media Manager Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hashtag Generator Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Social Media Manager Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Caption Generator Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Social Media Manager Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Social Media Manager Agent": {
+      "main": [
+        [
+          {
+            "node": "Log Post Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "73e027d8-883d-45ee-add7-58f44803af18",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "078003df1f7494fdc457aa8984547b89c69d4edb6a972e01ad5301446fcd5177"
+  },
+  "id": "0aVWJPq9w1npBPbL",
+  "tags": []
+}

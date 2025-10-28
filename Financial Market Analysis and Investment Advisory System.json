@@ -1,0 +1,253 @@
+{
+  "name": "Financial Market Analysis and Investment Advisory System",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "financial-advisor",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "a810e877-bf67-41bf-aff0-00bd9e677681",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        80,
+        0
+      ],
+      "webhookId": "ce0de456-9a98-490c-b265-4440a64fd670"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "marketDataApiUrl",
+              "value": "<__PLACEHOLDER_VALUE__Financial Market Data API URL (e.g., Alpha Vantage, Yahoo Finance, or similar)__>",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "analysisYearsStocks",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "id-3",
+              "name": "analysisYearsETFsSIPs",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "id-4",
+              "name": "forecastMonths",
+              "value": 12,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "68886cdc-7462-4f8d-b9be-89557ceeff88",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        304,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.User_Query }}",
+        "options": {
+          "systemMessage": "You are an advanced Financial Market AI Advisor specializing in stocks, ETFs, SIPs, and IPOs analysis. Your task is to:\n\n1. Analyze financial instruments based on user queries\n2. Fetch real-time and historical price data using the Market Data API Tool\n3. Calculate key metrics: CAGR (Compound Annual Growth Rate), Volatility (standard deviation), and Sharpe Ratio\n4. Analyze market sentiment from recent news and trends\n5. Forecast 6-12 month trends using technical and fundamental analysis\n6. Provide investment recommendations based on user goals, duration, and risk tolerance\n\nFor stocks: analyze past 20 years of data\nFor ETFs/SIPs: analyze past 10 years of data\n\nReturn your response in this EXACT format:\n\n- Asset Name: [Name]\n- Category: [Stock / ETF / SIP / IPO]\n- CAGR: [X.XX%]\n- Volatility: [X.XX%]\n- AI Forecast (6–12 months): [Bullish/Bearish/Neutral with reasoning]\n- Chart Data (JSON ready for Plotly/Chart.js): [JSON object with dates and prices]\n- Market Sentiment: [Positive/Negative/Neutral with key factors]\n- AI Suggestion: [Buy/Hold/Sell with reasoning based on user profile]\n- Summary (in 3 lines): [Concise summary]\n\nUse the Financial Calculations Tool for complex calculations and the Market Data API Tool to fetch real-time data."
+        }
+      },
+      "id": "ea12bcba-bcf7-4e24-97ee-7e9ae493a940",
+      "name": "Financial Market AI Advisor",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        592,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4o"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "9287a4c3-0ed0-403b-8b19-36772c6dcce8",
+      "name": "OpenAI GPT-4",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        528,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Calculate financial metrics including CAGR (Compound Annual Growth Rate), Volatility (standard deviation of returns), Sharpe Ratio, and other investment performance indicators. Provide historical price data as input.",
+        "jsCode": "// Financial Calculations Tool\n// Input: priceData (array of {date, price}), riskFreeRate (optional, default 2%)\n\nconst priceData = $input.all()[0].json.priceData || [];\nconst riskFreeRate = $input.all()[0].json.riskFreeRate || 0.02;\n\nif (!priceData || priceData.length < 2) {\n  return { error: 'Insufficient price data for calculations' };\n}\n\n// Sort by date\npriceData.sort((a, b) => new Date(a.date) - new Date(b.date));\n\n// Calculate CAGR\nconst startPrice = priceData[0].price;\nconst endPrice = priceData[priceData.length - 1].price;\nconst years = (new Date(priceData[priceData.length - 1].date) - new Date(priceData[0].date)) / (365.25 * 24 * 60 * 60 * 1000);\nconst cagr = (Math.pow(endPrice / startPrice, 1 / years) - 1) * 100;\n\n// Calculate returns\nconst returns = [];\nfor (let i = 1; i < priceData.length; i++) {\n  const dailyReturn = (priceData[i].price - priceData[i-1].price) / priceData[i-1].price;\n  returns.push(dailyReturn);\n}\n\n// Calculate Volatility (annualized standard deviation)\nconst meanReturn = returns.reduce((sum, r) => sum + r, 0) / returns.length;\nconst variance = returns.reduce((sum, r) => sum + Math.pow(r - meanReturn, 2), 0) / returns.length;\nconst volatility = Math.sqrt(variance) * Math.sqrt(252) * 100; // Annualized\n\n// Calculate Sharpe Ratio\nconst annualizedReturn = cagr / 100;\nconst sharpeRatio = (annualizedReturn - riskFreeRate) / (volatility / 100);\n\nreturn {\n  cagr: cagr.toFixed(2) + '%',\n  volatility: volatility.toFixed(2) + '%',\n  sharpeRatio: sharpeRatio.toFixed(2),\n  totalReturn: ((endPrice / startPrice - 1) * 100).toFixed(2) + '%',\n  analysisYears: years.toFixed(1)\n};"
+      },
+      "id": "e8ef39e8-08be-4172-8b57-67d665deb18a",
+      "name": "Financial Calculations Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        656,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Fetch real-time and historical stock, ETF, SIP, and IPO price data from financial market APIs. Provide the asset symbol/ticker and time period as input. Returns price history, current price, and market data.",
+        "url": "={{ $('Workflow Configuration').first().json.marketDataApiUrl }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "symbol",
+              "value": "={{ $fromAI(\"symbol\", \"Stock/ETF ticker symbol\", \"string\") }}"
+            },
+            {
+              "name": "period",
+              "value": "={{ $fromAI(\"period\", \"Time period for historical data (e.g., 1y, 5y, 10y, 20y)\", \"string\") }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e23a07be-7e37-467a-a56e-14cebd3acabb",
+      "name": "Market Data API Tool",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        784,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.output }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "id": "574ed59c-c54f-41bb-a8c0-3ae1df6575af",
+      "name": "Return Analysis",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        992,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Financial Market AI Advisor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI GPT-4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Financial Market AI Advisor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Financial Calculations Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Financial Market AI Advisor",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Market Data API Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Financial Market AI Advisor",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Financial Market AI Advisor": {
+      "main": [
+        [
+          {
+            "node": "Return Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "45401317-c68b-4aa3-a090-390b48d03060",
+  "meta": {
+    "instanceId": "078003df1f7494fdc457aa8984547b89c69d4edb6a972e01ad5301446fcd5177"
+  },
+  "id": "6CWEQdHMDL6KWOVp",
+  "tags": []
+}

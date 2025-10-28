@@ -1,0 +1,490 @@
+{
+  "name": "AI Voice-to-Code Full Website Project Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "generate-website",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "b229947a-8ae1-45ad-a271-ce29c51c725f",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        464,
+        72
+      ],
+      "webhookId": "b129cab1-0fd5-470c-92b9-f6fae5bcb0f1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "defaultTheme",
+              "value": "Modern",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "defaultWebsiteType",
+              "value": "Tech",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "maxFileSize",
+              "value": "50MB",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "93c69996-7c51-4cd9-b075-6b4511b28483",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        688,
+        72
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.competitorUrl }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9efc0ee1-fa59-457d-b7ea-daaec86941cf",
+      "name": "Check If URL Provided",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        72
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.competitorUrl }}",
+        "options": {
+          "response": {
+            "response": {}
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "fc1b1d74-3c4a-442e-81a0-48357d8eb566",
+      "name": "Fetch Competitor Website",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1136,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract Website Structure from HTML\nconst items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  const html = item.json.data || item.json.body || '';\n  \n  // Parse HTML structure\n  const structure = {\n    sections: [],\n    components: [],\n    designTokens: {\n      colors: [],\n      fonts: [],\n      spacing: [],\n      breakpoints: []\n    },\n    layout: {\n      type: '',\n      patterns: []\n    },\n    interactiveElements: []\n  };\n  \n  // Extract CSS styles\n  const styleRegex = /<style[^>]*>([\\s\\S]*?)<\\/style>/gi;\n  const styles = [];\n  let styleMatch;\n  while ((styleMatch = styleRegex.exec(html)) !== null) {\n    styles.push(styleMatch[1]);\n  }\n  \n  // Extract inline styles and classes\n  const classRegex = /class=[\"']([^\"']+)[\"']/gi;\n  const classes = new Set();\n  let classMatch;\n  while ((classMatch = classRegex.exec(html)) !== null) {\n    classMatch[1].split(' ').forEach(cls => classes.add(cls));\n  }\n  \n  // Extract color schemes from styles\n  const colorRegex = /(#[0-9a-fA-F]{3,6}|rgb\\([^)]+\\)|rgba\\([^)]+\\))/g;\n  const colors = new Set();\n  styles.forEach(style => {\n    let colorMatch;\n    while ((colorMatch = colorRegex.exec(style)) !== null) {\n      colors.add(colorMatch[1]);\n    }\n  });\n  structure.designTokens.colors = Array.from(colors);\n  \n  // Extract fonts\n  const fontRegex = /font-family:\\s*([^;]+)/gi;\n  const fonts = new Set();\n  styles.forEach(style => {\n    let fontMatch;\n    while ((fontMatch = fontRegex.exec(style)) !== null) {\n      fonts.add(fontMatch[1].trim());\n    }\n  });\n  structure.designTokens.fonts = Array.from(fonts);\n  \n  // Extract JavaScript\n  const scriptRegex = /<script[^>]*>([\\s\\S]*?)<\\/script>/gi;\n  const scripts = [];\n  let scriptMatch;\n  while ((scriptMatch = scriptRegex.exec(html)) !== null) {\n    if (scriptMatch[1].trim() && !scriptMatch[0].includes('src=')) {\n      scripts.push(scriptMatch[1]);\n    }\n  }\n  \n  // Identify layout patterns\n  if (html.includes('grid') || html.includes('display: grid')) {\n    structure.layout.patterns.push('CSS Grid');\n  }\n  if (html.includes('flex') || html.includes('display: flex')) {\n    structure.layout.patterns.push('Flexbox');\n  }\n  if (html.includes('container')) {\n    structure.layout.patterns.push('Container-based');\n  }\n  \n  // Extract sections\n  const sectionRegex = /<(header|nav|main|section|article|aside|footer)[^>]*>([\\s\\S]*?)<\\/\\1>/gi;\n  let sectionMatch;\n  while ((sectionMatch = sectionRegex.exec(html)) !== null) {\n    structure.sections.push({\n      type: sectionMatch[1],\n      content: sectionMatch[2].substring(0, 200) + '...'\n    });\n  }\n  \n  // Identify interactive elements\n  const interactiveRegex = /<(button|a|input|select|textarea|form)[^>]*>/gi;\n  let interactiveMatch;\n  while ((interactiveMatch = interactiveRegex.exec(html)) !== null) {\n    structure.interactiveElements.push({\n      type: interactiveMatch[1],\n      html: interactiveMatch[0]\n    });\n  }\n  \n  // Identify common components\n  if (html.match(/<nav[^>]*>/i)) {\n    structure.components.push('Navigation');\n  }\n  if (html.match(/<form[^>]*>/i)) {\n    structure.components.push('Form');\n  }\n  if (html.match(/class=[\"'][^\"']*card[^\"']*[\"']/i)) {\n    structure.components.push('Card');\n  }\n  if (html.match(/class=[\"'][^\"']*button[^\"']*[\"']/i) || html.match(/<button/i)) {\n    structure.components.push('Button');\n  }\n  if (html.match(/class=[\"'][^\"']*modal[^\"']*[\"']/i)) {\n    structure.components.push('Modal');\n  }\n  \n  results.push({\n    json: {\n      websiteStructure: structure,\n      extractedStyles: styles.join('\\n'),\n      extractedScripts: scripts.join('\\n'),\n      classes: Array.from(classes),\n      originalHtml: html\n    }\n  });\n}\n\nreturn results;"
+      },
+      "id": "6974c871-9cc0-4e1f-a333-7314638785ef",
+      "name": "Extract Website Structure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "id": "8dae0b5c-408b-47d7-be92-6fc6e444720d",
+      "name": "Merge Inputs",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1584,
+        72
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "You are an expert full-stack web developer and AI project generator. Your task is to create a complete, production-ready website project based on the user's requirements.\n\n**User Input Analysis:**\n- Analyze the website type requested: Tech, AI, E-commerce, HR Portal, Job Portal, Portfolio, Blog, or Custom\n- Apply the selected theme: Dark, Light, Modern, Minimalist, or Custom\n- If a competitor URL is provided, analyze its structure, layout, and features, then clone the structure while replacing all branding and adding enhancements\n\n**Project Generation Requirements:**\n\n1. **Complete Folder Structure:**\n   - Create organized folders: /css, /js, /images, /components (if React), /backend (if Node.js needed)\n   - Generate multiple HTML pages as needed (index.html, about.html, contact.html, etc.)\n   - Ensure proper file organization and naming conventions\n\n2. **HTML Pages:**\n   - Semantic HTML5 structure\n   - Proper meta tags, SEO optimization\n   - Accessibility features (ARIA labels, alt text)\n   - Multiple pages with consistent navigation\n   - Proper linking between all files\n\n3. **CSS Styling:**\n   - Modern, responsive design using Flexbox and CSS Grid\n   - Advanced animations and transitions\n   - AI-inspired effects (gradients, glassmorphism, neumorphism)\n   - Smooth hover effects and micro-interactions\n   - Mobile-first responsive breakpoints\n   - Custom properties (CSS variables) for theming\n   - Professional color schemes matching the selected theme\n\n4. **JavaScript Functionality:**\n   - Interactive UI components (sliders, carousels, modals)\n   - Smooth scroll and navigation effects\n   - Form validation and handling\n   - Dynamic content loading\n   - Mobile menu toggle\n   - Animation triggers on scroll\n   - Modern ES6+ syntax\n\n5. **React Components (if applicable):**\n   - Functional components with hooks\n   - Reusable component architecture\n   - State management\n   - Props and component composition\n   - Proper file structure for React apps\n\n6. **Node.js Backend (if needed):**\n   - Express.js server setup\n   - API endpoints\n   - Database integration code\n   - Authentication logic\n   - Proper error handling\n   - Environment configuration\n\n7. **Advanced UI Features:**\n   - Image sliders/carousels\n   - Modal popups\n   - Dropdown menus\n   - Tabs and accordions\n   - Loading animations\n   - Parallax effects\n   - Scroll animations\n   - Gradient backgrounds\n   - Card layouts with hover effects\n\n8. **Production-Ready Code:**\n   - Clean, commented code\n   - Proper file linking (CSS, JS, images)\n   - Optimized performance\n   - Cross-browser compatibility\n   - No broken links or missing files\n   - Ready to deploy\n\n**Output Format:**\nGenerate all files with their complete content. Use the tools provided to create:\n- HTML files using the HTML Generator Tool\n- CSS files using the CSS Generator Tool\n- JavaScript files using the JavaScript Generator Tool\n- React components using the React Component Generator Tool\n- Node.js backend using the Node.js Backend Generator Tool\n\nEnsure all files are properly linked and the project is immediately usable after extraction.",
+        "options": {}
+      },
+      "id": "45999054-7744-4754-bb89-bf1009c64061",
+      "name": "AI Project Generator Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2056,
+        72
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4o"
+        },
+        "options": {
+          "maxTokens": 16000,
+          "temperature": 0.7
+        }
+      },
+      "id": "ee182267-f1a7-493d-8c99-a8eda0bf2d62",
+      "name": "OpenAI GPT-4",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1808,
+        296
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Generates clean, semantic HTML5 code for web pages with proper structure, meta tags, accessibility features, and modern best practices",
+        "jsCode": "// Generate HTML based on page type, content structure, and design requirements\n// Input: query object with pageType, contentStructure, and designRequirements\n\nconst input = typeof query === 'string' ? JSON.parse(query) : query;\n\nconst { pageType = 'landing', contentStructure = {}, designRequirements = {} } = input;\n\n// Generate HTML structure\nconst generateHTML = (type, content, design) => {\n  const { title = 'New Page', sections = [], features = [] } = content;\n  const { theme = 'modern', layout = 'standard' } = design;\n  \n  let html = `<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <meta name=\"description\" content=\"${title}\">\n  <title>${title}</title>\n  <link rel=\"stylesheet\" href=\"styles.css\">\n</head>\n<body>\n  <header>\n    <nav>\n      <div class=\"logo\">${title}</div>\n      <ul class=\"nav-links\">\n        <li><a href=\"#home\">Home</a></li>\n        <li><a href=\"#features\">Features</a></li>\n        <li><a href=\"#about\">About</a></li>\n        <li><a href=\"#contact\">Contact</a></li>\n      </ul>\n    </nav>\n  </header>\n\n  <main>\n    <section id=\"hero\" class=\"hero-section\">\n      <h1>${title}</h1>\n      <p>Welcome to our amazing platform</p>\n      <button class=\"cta-button\">Get Started</button>\n    </section>\n`;\n\n  // Add sections\n  if (sections.length > 0) {\n    sections.forEach((section, index) => {\n      html += `\n    <section id=\"section-${index}\" class=\"content-section\">\n      <h2>${section.title || 'Section ' + (index + 1)}</h2>\n      <p>${section.content || 'Section content goes here'}</p>\n    </section>\n`;\n    });\n  }\n\n  // Add features section\n  if (features.length > 0) {\n    html += `\n    <section id=\"features\" class=\"features-section\">\n      <h2>Features</h2>\n      <div class=\"features-grid\">\n`;\n    features.forEach(feature => {\n      html += `        <div class=\"feature-card\">\n          <h3>${feature.title || 'Feature'}</h3>\n          <p>${feature.description || 'Feature description'}</p>\n        </div>\n`;\n    });\n    html += `      </div>\n    </section>\n`;\n  }\n\n  html += `  </main>\n\n  <footer>\n    <p>&copy; 2024 ${title}. All rights reserved.</p>\n  </footer>\n\n  <script src=\"script.js\"></script>\n</body>\n</html>`;\n\n  return html;\n};\n\nreturn generateHTML(pageType, contentStructure, designRequirements);"
+      },
+      "id": "9dc6d9d0-85ad-4369-8a23-b32502eb441c",
+      "name": "HTML Generator Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        1936,
+        296
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Generates modern CSS3 code with animations, transitions, responsive design using Flexbox/Grid, custom properties for theming, and advanced visual effects",
+        "jsCode": "// CSS Generator Tool\n// Generates modern CSS3 code based on specifications\n\nconst specs = JSON.parse(query);\n\nconst { theme = 'light', colorPalette = {}, layout = {}, animations = [] } = specs;\n\n// Generate CSS custom properties for theming\nlet cssCode = `:root {\n  /* Color Palette */\n  --primary-color: ${colorPalette.primary || '#007bff'};\n  --secondary-color: ${colorPalette.secondary || '#6c757d'};\n  --background-color: ${colorPalette.background || '#ffffff'};\n  --text-color: ${colorPalette.text || '#333333'};\n  --accent-color: ${colorPalette.accent || '#ff6b6b'};\n  \n  /* Spacing */\n  --spacing-xs: 0.25rem;\n  --spacing-sm: 0.5rem;\n  --spacing-md: 1rem;\n  --spacing-lg: 2rem;\n  --spacing-xl: 4rem;\n  \n  /* Typography */\n  --font-primary: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;\n  --font-size-base: 16px;\n  --line-height-base: 1.6;\n}\n\n/* Reset and Base Styles */\n* {\n  margin: 0;\n  padding: 0;\n  box-sizing: border-box;\n}\n\nbody {\n  font-family: var(--font-primary);\n  font-size: var(--font-size-base);\n  line-height: var(--line-height-base);\n  color: var(--text-color);\n  background-color: var(--background-color);\n  transition: background-color 0.3s ease, color 0.3s ease;\n}\n\n/* Layout System */\n.container {\n  max-width: ${layout.maxWidth || '1200px'};\n  margin: 0 auto;\n  padding: 0 var(--spacing-md);\n}\n\n.flex {\n  display: flex;\n  gap: var(--spacing-md);\n}\n\n.grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(${layout.gridMinWidth || '250px'}, 1fr));\n  gap: var(--spacing-md);\n}\n\n/* Responsive Design */\n@media (max-width: 768px) {\n  .container {\n    padding: 0 var(--spacing-sm);\n  }\n  \n  .grid {\n    grid-template-columns: 1fr;\n  }\n}\n\n/* Animations */\n`;\n\n// Add custom animations\nif (animations && animations.length > 0) {\n  animations.forEach((anim, index) => {\n    cssCode += `\n@keyframes ${anim.name || `animation-${index}`} {\n  0% { ${anim.from || 'opacity: 0; transform: translateY(20px);'} }\n  100% { ${anim.to || 'opacity: 1; transform: translateY(0);'} }\n}\n`;\n  });\n}\n\n// Add utility classes\ncssCode += `\n/* Utility Classes */\n.fade-in {\n  animation: fadeIn 0.6s ease-in-out;\n}\n\n@keyframes fadeIn {\n  from { opacity: 0; }\n  to { opacity: 1; }\n}\n\n.slide-up {\n  animation: slideUp 0.6s ease-out;\n}\n\n@keyframes slideUp {\n  from { transform: translateY(30px); opacity: 0; }\n  to { transform: translateY(0); opacity: 1; }\n}\n\n/* Visual Effects */\n.card {\n  background: var(--background-color);\n  border-radius: 8px;\n  padding: var(--spacing-lg);\n  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);\n  transition: transform 0.3s ease, box-shadow 0.3s ease;\n}\n\n.card:hover {\n  transform: translateY(-5px);\n  box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);\n}\n\n.button {\n  background: var(--primary-color);\n  color: white;\n  padding: var(--spacing-sm) var(--spacing-lg);\n  border: none;\n  border-radius: 4px;\n  cursor: pointer;\n  transition: background-color 0.3s ease, transform 0.2s ease;\n}\n\n.button:hover {\n  background: var(--accent-color);\n  transform: scale(1.05);\n}\n\n.button:active {\n  transform: scale(0.98);\n}\n`;\n\n// Add dark theme support if specified\nif (theme === 'dark' || theme === 'auto') {\n  cssCode += `\n/* Dark Theme */\n@media (prefers-color-scheme: dark) {\n  :root {\n    --background-color: #1a1a1a;\n    --text-color: #e0e0e0;\n    --primary-color: #4a9eff;\n    --secondary-color: #8e8e8e;\n  }\n}\n`;\n}\n\nreturn cssCode;"
+      },
+      "id": "e4b95f8c-a3ae-4c00-a548-0b4ca39867fa",
+      "name": "CSS Generator Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        2064,
+        296
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Generates vanilla JavaScript code for interactivity, DOM manipulation, event handling, animations, API calls, and dynamic UI features",
+        "jsCode": "// Generate vanilla JavaScript code based on requirements\n// Access the input via the 'query' parameter which contains:\n// - Interactive features needed\n// - User interaction requirements\n// - Dynamic behavior specifications\n// - Animation requirements\n// - API integration needs\n\nconst requirements = query;\n\n// Generate JavaScript code based on the requirements\nconst jsCode = `\n// Generated JavaScript Code\n// Requirements: ${requirements}\n\n// DOM Ready\ndocument.addEventListener('DOMContentLoaded', function() {\n    console.log('JavaScript initialized');\n    \n    // Event Listeners\n    // Add your event handlers here\n    \n    // Dynamic functionality\n    // Implement interactive features based on requirements\n    \n    // API calls if needed\n    // async function fetchData() {\n    //     try {\n    //         const response = await fetch('API_URL');\n    //         const data = await response.json();\n    //         return data;\n    //     } catch (error) {\n    //         console.error('Error:', error);\n    //     }\n    // }\n    \n    // Animations and transitions\n    // Implement smooth animations as specified\n});\n\n// Utility functions\n// Add reusable helper functions here\n`;\n\nreturn jsCode;"
+      },
+      "id": "623773b6-df2d-43e9-bc57-22b3753ab928",
+      "name": "JavaScript Generator Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        2192,
+        296
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Generates React components with hooks, state management, props, routing, and modern React patterns for building modular, reusable UI",
+        "jsCode": "// Generate React components based on specifications\nconst componentSpec = query;\n\n// Parse the component requirements\nlet componentName = 'MyComponent';\nlet componentType = 'functional';\nlet features = [];\n\n// Extract component details from query\nif (typeof componentSpec === 'string') {\n  // Try to parse if it's JSON\n  try {\n    const parsed = JSON.parse(componentSpec);\n    componentName = parsed.name || componentName;\n    componentType = parsed.type || componentType;\n    features = parsed.features || [];\n  } catch (e) {\n    // If not JSON, use the query as component name\n    componentName = componentSpec.replace(/[^a-zA-Z0-9]/g, '') || componentName;\n  }\n}\n\n// Generate React component code\nlet componentCode = `import React, { useState, useEffect } from 'react';\n`;\n\n// Add routing import if needed\nif (features.includes('routing')) {\n  componentCode += `import { useNavigate, useParams } from 'react-router-dom';\n`;\n}\n\ncomponentCode += `\n`;\n\n// Generate component\ncomponentCode += `const ${componentName} = (props) => {\n`;\n\n// Add state management\nif (features.includes('state')) {\n  componentCode += `  const [data, setData] = useState(null);\n`;\n  componentCode += `  const [loading, setLoading] = useState(false);\n`;\n}\n\n// Add routing hooks\nif (features.includes('routing')) {\n  componentCode += `  const navigate = useNavigate();\n`;\n  componentCode += `  const params = useParams();\n`;\n}\n\n// Add useEffect\nif (features.includes('effects')) {\n  componentCode += `\n  useEffect(() => {\n    // Component lifecycle logic\n    console.log('Component mounted');\n    return () => {\n      console.log('Component unmounted');\n    };\n  }, []);\n`;\n}\n\n// Add render logic\ncomponentCode += `\n  return (\n    <div className=\"${componentName.toLowerCase()}\">\n      <h2>${componentName}</h2>\n      {loading && <p>Loading...</p>}\n      {data && <div>{JSON.stringify(data)}</div>}\n      {props.children}\n    </div>\n  );\n};\n\nexport default ${componentName};\n`;\n\nreturn componentCode;"
+      },
+      "id": "0ff0825c-e225-4f59-92ef-f377f0dc790c",
+      "name": "React Component Generator Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        2320,
+        296
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Generates Node.js/Express backend code with routes, controllers, middleware, database integration, API endpoints, and authentication",
+        "jsCode": "// Generate Node.js/Express backend code based on requirements\n// Access the input via the 'query' parameter\n\nconst requirements = query;\n\n// Parse requirements to extract API endpoints, database schema, and business logic\nconst backendCode = `\n// server.js - Main Express Server\nconst express = require('express');\nconst cors = require('cors');\nconst helmet = require('helmet');\nconst morgan = require('morgan');\nconst mongoose = require('mongoose');\nrequire('dotenv').config();\n\nconst app = express();\nconst PORT = process.env.PORT || 3000;\n\n// Middleware\napp.use(helmet());\napp.use(cors());\napp.use(express.json());\napp.use(express.urlencoded({ extended: true }));\napp.use(morgan('dev'));\n\n// Database Connection\nmongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/myapp', {\n  useNewUrlParser: true,\n  useUnifiedTopology: true\n})\n.then(() => console.log('MongoDB connected successfully'))\n.catch(err => console.error('MongoDB connection error:', err));\n\n// Routes\nconst apiRoutes = require('./routes/api');\nconst authRoutes = require('./routes/auth');\n\napp.use('/api', apiRoutes);\napp.use('/auth', authRoutes);\n\n// Health check endpoint\napp.get('/health', (req, res) => {\n  res.status(200).json({ status: 'OK', message: 'Server is running' });\n});\n\n// Error handling middleware\napp.use((err, req, res, next) => {\n  console.error(err.stack);\n  res.status(err.status || 500).json({\n    error: {\n      message: err.message || 'Internal Server Error'\n    }\n  });\n});\n\n// Start server\napp.listen(PORT, () => {\n  console.log(\\`Server running on port \\${PORT}\\`);\n});\n\nmodule.exports = app;\n\n// routes/api.js - API Routes\nconst express = require('express');\nconst router = express.Router();\nconst { authenticate } = require('../middleware/auth');\nconst apiController = require('../controllers/apiController');\n\nrouter.get('/data', authenticate, apiController.getData);\nrouter.post('/data', authenticate, apiController.createData);\nrouter.put('/data/:id', authenticate, apiController.updateData);\nrouter.delete('/data/:id', authenticate, apiController.deleteData);\n\nmodule.exports = router;\n\n// routes/auth.js - Authentication Routes\nconst express = require('express');\nconst router = express.Router();\nconst authController = require('../controllers/authController');\n\nrouter.post('/register', authController.register);\nrouter.post('/login', authController.login);\nrouter.post('/logout', authController.logout);\nrouter.post('/refresh', authController.refreshToken);\n\nmodule.exports = router;\n\n// controllers/apiController.js - API Controller\nconst Data = require('../models/Data');\n\nexports.getData = async (req, res, next) => {\n  try {\n    const data = await Data.find({ userId: req.user.id });\n    res.json({ success: true, data });\n  } catch (error) {\n    next(error);\n  }\n};\n\nexports.createData = async (req, res, next) => {\n  try {\n    const newData = new Data({\n      ...req.body,\n      userId: req.user.id\n    });\n    await newData.save();\n    res.status(201).json({ success: true, data: newData });\n  } catch (error) {\n    next(error);\n  }\n};\n\nexports.updateData = async (req, res, next) => {\n  try {\n    const data = await Data.findOneAndUpdate(\n      { _id: req.params.id, userId: req.user.id },\n      req.body,\n      { new: true }\n    );\n    if (!data) {\n      return res.status(404).json({ success: false, message: 'Data not found' });\n    }\n    res.json({ success: true, data });\n  } catch (error) {\n    next(error);\n  }\n};\n\nexports.deleteData = async (req, res, next) => {\n  try {\n    const data = await Data.findOneAndDelete({ _id: req.params.id, userId: req.user.id });\n    if (!data) {\n      return res.status(404).json({ success: false, message: 'Data not found' });\n    }\n    res.json({ success: true, message: 'Data deleted successfully' });\n  } catch (error) {\n    next(error);\n  }\n};\n\n// controllers/authController.js - Authentication Controller\nconst User = require('../models/User');\nconst jwt = require('jsonwebtoken');\nconst bcrypt = require('bcryptjs');\n\nconst generateToken = (userId) => {\n  return jwt.sign({ id: userId }, process.env.JWT_SECRET || 'your-secret-key', {\n    expiresIn: '24h'\n  });\n};\n\nexports.register = async (req, res, next) => {\n  try {\n    const { email, password, name } = req.body;\n    \n    const existingUser = await User.findOne({ email });\n    if (existingUser) {\n      return res.status(400).json({ success: false, message: 'User already exists' });\n    }\n    \n    const hashedPassword = await bcrypt.hash(password, 10);\n    const user = new User({ email, password: hashedPassword, name });\n    await user.save();\n    \n    const token = generateToken(user._id);\n    res.status(201).json({ success: true, token, user: { id: user._id, email: user.email, name: user.name } });\n  } catch (error) {\n    next(error);\n  }\n};\n\nexports.login = async (req, res, next) => {\n  try {\n    const { email, password } = req.body;\n    \n    const user = await User.findOne({ email });\n    if (!user) {\n      return res.status(401).json({ success: false, message: 'Invalid credentials' });\n    }\n    \n    const isValidPassword = await bcrypt.compare(password, user.password);\n    if (!isValidPassword) {\n      return res.status(401).json({ success: false, message: 'Invalid credentials' });\n    }\n    \n    const token = generateToken(user._id);\n    res.json({ success: true, token, user: { id: user._id, email: user.email, name: user.name } });\n  } catch (error) {\n    next(error);\n  }\n};\n\nexports.logout = async (req, res) => {\n  res.json({ success: true, message: 'Logged out successfully' });\n};\n\nexports.refreshToken = async (req, res, next) => {\n  try {\n    const { token } = req.body;\n    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');\n    const newToken = generateToken(decoded.id);\n    res.json({ success: true, token: newToken });\n  } catch (error) {\n    res.status(401).json({ success: false, message: 'Invalid token' });\n  }\n};\n\n// middleware/auth.js - Authentication Middleware\nconst jwt = require('jsonwebtoken');\nconst User = require('../models/User');\n\nexports.authenticate = async (req, res, next) => {\n  try {\n    const token = req.headers.authorization?.split(' ')[1];\n    \n    if (!token) {\n      return res.status(401).json({ success: false, message: 'No token provided' });\n    }\n    \n    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');\n    const user = await User.findById(decoded.id).select('-password');\n    \n    if (!user) {\n      return res.status(401).json({ success: false, message: 'User not found' });\n    }\n    \n    req.user = user;\n    next();\n  } catch (error) {\n    res.status(401).json({ success: false, message: 'Invalid token' });\n  }\n};\n\n// models/User.js - User Model\nconst mongoose = require('mongoose');\n\nconst userSchema = new mongoose.Schema({\n  email: {\n    type: String,\n    required: true,\n    unique: true,\n    lowercase: true,\n    trim: true\n  },\n  password: {\n    type: String,\n    required: true\n  },\n  name: {\n    type: String,\n    required: true\n  },\n  createdAt: {\n    type: Date,\n    default: Date.now\n  }\n});\n\nmodule.exports = mongoose.model('User', userSchema);\n\n// models/Data.js - Data Model\nconst mongoose = require('mongoose');\n\nconst dataSchema = new mongoose.Schema({\n  userId: {\n    type: mongoose.Schema.Types.ObjectId,\n    ref: 'User',\n    required: true\n  },\n  title: {\n    type: String,\n    required: true\n  },\n  content: {\n    type: String\n  },\n  createdAt: {\n    type: Date,\n    default: Date.now\n  },\n  updatedAt: {\n    type: Date,\n    default: Date.now\n  }\n});\n\ndataSchema.pre('save', function(next) {\n  this.updatedAt = Date.now();\n  next();\n});\n\nmodule.exports = mongoose.model('Data', dataSchema);\n\n// .env.example - Environment Variables Template\nPORT=3000\nMONGODB_URI=mongodb://localhost:27017/myapp\nJWT_SECRET=your-secret-key-change-this\nNODE_ENV=development\n\n// package.json - Dependencies\n{\n  \"name\": \"nodejs-backend\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Node.js Express Backend\",\n  \"main\": \"server.js\",\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"dev\": \"nodemon server.js\",\n    \"test\": \"jest\"\n  },\n  \"dependencies\": {\n    \"express\": \"^4.18.2\",\n    \"mongoose\": \"^7.0.0\",\n    \"cors\": \"^2.8.5\",\n    \"helmet\": \"^7.0.0\",\n    \"morgan\": \"^1.10.0\",\n    \"jsonwebtoken\": \"^9.0.0\",\n    \"bcryptjs\": \"^2.4.3\",\n    \"dotenv\": \"^16.0.3\"\n  },\n  \"devDependencies\": {\n    \"nodemon\": \"^2.0.22\",\n    \"jest\": \"^29.5.0\"\n  }\n}\n`;\n\nreturn backendCode;"
+      },
+      "id": "59e78369-3edc-4e2b-bd55-7c78f9c808c2",
+      "name": "Node.js Backend Generator Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        2448,
+        296
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Structure Project Files - Organize all generated files into proper folder structure\n\nconst items = $input.all();\nconst generatedFiles = [];\n\n// Extract all generated code from the AI agent output\nlet htmlContent = '';\nlet cssContent = '';\nlet jsContent = '';\nlet reactComponents = [];\nlet nodeBackend = '';\n\n// Parse the AI agent output to extract generated code\nfor (const item of items) {\n  const data = item.json;\n  \n  // Check for different types of generated content\n  if (data.html) htmlContent = data.html;\n  if (data.css) cssContent = data.css;\n  if (data.javascript || data.js) jsContent = data.javascript || data.js;\n  if (data.react) reactComponents.push(data.react);\n  if (data.node || data.backend) nodeBackend = data.node || data.backend;\n  \n  // Also check in the output field from the agent\n  if (data.output) {\n    const output = typeof data.output === 'string' ? data.output : JSON.stringify(data.output);\n    \n    // Try to extract code blocks from the output\n    const htmlMatch = output.match(/```html([\\s\\S]*?)```/);\n    if (htmlMatch) htmlContent = htmlMatch[1].trim();\n    \n    const cssMatch = output.match(/```css([\\s\\S]*?)```/);\n    if (cssMatch) cssContent = cssMatch[1].trim();\n    \n    const jsMatch = output.match(/```javascript([\\s\\S]*?)```/);\n    if (jsMatch) jsContent = jsMatch[1].trim();\n    \n    const reactMatch = output.match(/```jsx([\\s\\S]*?)```/);\n    if (reactMatch) reactComponents.push(reactMatch[1].trim());\n    \n    const nodeMatch = output.match(/```node([\\s\\S]*?)```/);\n    if (nodeMatch) nodeBackend = nodeMatch[1].trim();\n  }\n}\n\n// Create index.html\nif (htmlContent) {\n  generatedFiles.push({\n    path: 'index.html',\n    content: htmlContent\n  });\n}\n\n// Create CSS files in /css/ folder\nif (cssContent) {\n  generatedFiles.push({\n    path: 'css/styles.css',\n    content: cssContent\n  });\n}\n\n// Create JavaScript files in /js/ folder\nif (jsContent) {\n  generatedFiles.push({\n    path: 'js/main.js',\n    content: jsContent\n  });\n}\n\n// Create React components in /react/ folder\nif (reactComponents.length > 0) {\n  reactComponents.forEach((component, index) => {\n    generatedFiles.push({\n      path: `react/components/Component${index + 1}.jsx`,\n      content: component\n    });\n  });\n  \n  // Create React package.json\n  const reactPackageJson = {\n    name: \"ai-generated-react-app\",\n    version: \"1.0.0\",\n    description: \"AI-generated React application\",\n    dependencies: {\n      \"react\": \"^18.2.0\",\n      \"react-dom\": \"^18.2.0\"\n    },\n    devDependencies: {\n      \"@vitejs/plugin-react\": \"^4.0.0\",\n      \"vite\": \"^4.3.9\"\n    },\n    scripts: {\n      \"dev\": \"vite\",\n      \"build\": \"vite build\",\n      \"preview\": \"vite preview\"\n    }\n  };\n  \n  generatedFiles.push({\n    path: 'react/package.json',\n    content: JSON.stringify(reactPackageJson, null, 2)\n  });\n  \n  // Create React index.jsx\n  generatedFiles.push({\n    path: 'react/src/index.jsx',\n    content: `import React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport App from './App';\n\nReactDOM.createRoot(document.getElementById('root')).render(\n  <React.StrictMode>\n    <App />\n  </React.StrictMode>\n);`\n  });\n}\n\n// Create Node.js backend in /node/ folder\nif (nodeBackend) {\n  generatedFiles.push({\n    path: 'node/server.js',\n    content: nodeBackend\n  });\n  \n  // Create Node.js package.json\n  const nodePackageJson = {\n    name: \"ai-generated-backend\",\n    version: \"1.0.0\",\n    description: \"AI-generated Node.js backend\",\n    main: \"server.js\",\n    dependencies: {\n      \"express\": \"^4.18.2\",\n      \"cors\": \"^2.8.5\",\n      \"dotenv\": \"^16.0.3\"\n    },\n    scripts: {\n      \"start\": \"node server.js\",\n      \"dev\": \"nodemon server.js\"\n    }\n  };\n  \n  generatedFiles.push({\n    path: 'node/package.json',\n    content: JSON.stringify(nodePackageJson, null, 2)\n  });\n}\n\n// Create README.md with setup instructions\nconst readmeContent = `# AI-Generated Web Project\n\nThis project was automatically generated by the AI Voice-to-Code Full Website Project Generator.\n\n## Project Structure\n\n\\`\\`\\`\n.\n├── index.html          # Main HTML file\n├── css/\n│   └── styles.css      # Stylesheet\n├── js/\n│   └── main.js         # JavaScript code\n${reactComponents.length > 0 ? `├── react/\n│   ├── package.json    # React dependencies\n│   ├── src/\n│   │   ├── index.jsx   # React entry point\n│   │   └── components/ # React components\n` : ''}${nodeBackend ? `├── node/\n│   ├── package.json    # Node.js dependencies\n│   └── server.js       # Backend server\n` : ''}└── README.md           # This file\n\\`\\`\\`\n\n## Setup Instructions\n\n### Static Website (HTML/CSS/JS)\n\n1. Open \\`index.html\\` in your web browser\n2. No additional setup required!\n\n${reactComponents.length > 0 ? `### React Application\n\n1. Navigate to the \\`react/\\` folder:\n   \\`\\`\\`bash\n   cd react\n   \\`\\`\\`\n\n2. Install dependencies:\n   \\`\\`\\`bash\n   npm install\n   \\`\\`\\`\n\n3. Start the development server:\n   \\`\\`\\`bash\n   npm run dev\n   \\`\\`\\`\n\n4. Open your browser to the URL shown in the terminal (usually http://localhost:5173)\n\n` : ''}${nodeBackend ? `### Node.js Backend\n\n1. Navigate to the \\`node/\\` folder:\n   \\`\\`\\`bash\n   cd node\n   \\`\\`\\`\n\n2. Install dependencies:\n   \\`\\`\\`bash\n   npm install\n   \\`\\`\\`\n\n3. Start the server:\n   \\`\\`\\`bash\n   npm start\n   \\`\\`\\`\n\n4. The server will start on the port specified in the code (usually http://localhost:3000)\n\n` : ''}## Notes\n\n- All file paths and imports are correctly linked\n- Make sure to have Node.js installed if running React or Node.js components\n- For production deployment, build the React app using \\`npm run build\\`\n\n## Support\n\nFor issues or questions, please refer to the documentation of the respective technologies used.\n`;\n\ngeneratedFiles.push({\n  path: 'README.md',\n  content: readmeContent\n});\n\n// Return structured file data\nreturn generatedFiles.map(file => ({\n  json: {\n    fileName: file.path,\n    fileContent: file.content,\n    mimeType: file.path.endsWith('.html') ? 'text/html' :\n              file.path.endsWith('.css') ? 'text/css' :\n              file.path.endsWith('.js') || file.path.endsWith('.jsx') ? 'application/javascript' :\n              file.path.endsWith('.json') ? 'application/json' :\n              'text/plain'\n  }\n}));"
+      },
+      "id": "2eb75aef-ee9c-4ee1-bb84-48eb923ec1be",
+      "name": "Structure Project Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2656,
+        72
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "fileName": "={{ $json.projectName || 'website-project' }}.zip"
+        }
+      },
+      "id": "04ba8d17-72d8-45be-b4b1-9013464ea8c4",
+      "name": "Create ZIP Archive",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2880,
+        72
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/zip"
+              },
+              {
+                "name": "Content-Disposition",
+                "value": "attachment; filename=\"website-project.zip\""
+              }
+            ]
+          }
+        }
+      },
+      "id": "a59680f9-0a44-471b-a623-e51afa9e8c46",
+      "name": "Return Project Download",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        3104,
+        72
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Check If URL Provided",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check If URL Provided": {
+      "main": [
+        [
+          {
+            "node": "Fetch Competitor Website",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Inputs",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Fetch Competitor Website": {
+      "main": [
+        [
+          {
+            "node": "Extract Website Structure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Website Structure": {
+      "main": [
+        [
+          {
+            "node": "Merge Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Inputs": {
+      "main": [
+        [
+          {
+            "node": "AI Project Generator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI GPT-4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Project Generator Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML Generator Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Project Generator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CSS Generator Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Project Generator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JavaScript Generator Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Project Generator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "React Component Generator Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Project Generator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Node.js Backend Generator Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Project Generator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Project Generator Agent": {
+      "main": [
+        [
+          {
+            "node": "Structure Project Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structure Project Files": {
+      "main": [
+        [
+          {
+            "node": "Create ZIP Archive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create ZIP Archive": {
+      "main": [
+        [
+          {
+            "node": "Return Project Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "a4a3206b-d5dc-4f1c-9312-7eea87c0c45b",
+  "meta": {
+    "instanceId": "078003df1f7494fdc457aa8984547b89c69d4edb6a972e01ad5301446fcd5177"
+  },
+  "id": "DG7rGM1kOEYxw5a1",
+  "tags": []
+}

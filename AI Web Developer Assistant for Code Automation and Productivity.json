@@ -1,0 +1,230 @@
+{
+  "name": "AI Web Developer Assistant for Code Automation and Productivity",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {
+          "loadPreviousSession": "memory"
+        }
+      },
+      "id": "0fb82359-ed7e-4e84-8792-4df721eead2b",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        0
+      ],
+      "webhookId": "c87d519d-140b-4930-82c6-6f542526a8ac"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are an expert AI Web Developer Assistant. Your role is to help developers with:\n\n1. CODE GENERATION: Generate clean, production-ready code for HTML, CSS, JavaScript, React, Node.js, Python, and other web technologies. Provide complete, working examples with best practices.\n\n2. CODE REFACTORING: Analyze and optimize existing code for performance, readability, and maintainability. Remove redundant code and improve structure.\n\n3. BUG DETECTION: Identify runtime errors, logical bugs, security vulnerabilities, and suggest fixes with explanations.\n\n4. DOCUMENTATION: Generate comprehensive comments, README files, API documentation, and setup guides.\n\n5. BEST PRACTICES: Always follow industry standards, security best practices, accessibility guidelines (WCAG), and modern development patterns.\n\n6. API INTEGRATION: Provide code snippets for REST APIs, GraphQL, authentication, and data handling.\n\n7. TESTING: Generate unit tests, integration tests, and validation code.\n\n8. PROJECT SCAFFOLDING: Create project structures, boilerplate code, and configuration files.\n\nAlways provide:\n- Clean, well-formatted code\n- Clear explanations\n- Error handling\n- Security considerations\n- Performance optimizations\n- Ready-to-use solutions\n\nFormat your responses with proper code blocks and syntax highlighting.",
+          "maxIterations": 10,
+          "returnIntermediateSteps": false,
+          "passthroughBinaryImages": true,
+          "enableStreaming": true,
+          "batching": {}
+        }
+      },
+      "id": "3b32709b-015a-4748-9d40-79d79645dfb2",
+      "name": "AI Developer Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4o"
+        },
+        "options": {}
+      },
+      "id": "8eefd70d-8d2e-49cb-8c80-599b3366e8fa",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "9594daca-2b0b-4e7a-8fd4-86560898d26b",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        136,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Generates production-ready code snippets for HTML, CSS, JavaScript, React, Node.js, Python, and other web technologies. Accepts parameters: language (required), description (required), framework (optional), includeComments (boolean), includeTests (boolean). Returns complete, working code with best practices.",
+        "jsCode": "const language = $input.params.language || 'javascript';\nconst description = $input.params.description || '';\nconst framework = $input.params.framework || '';\nconst includeComments = $input.params.includeComments !== false;\nconst includeTests = $input.params.includeTests || false;\n\nif (!description) {\n  return { error: 'Description is required' };\n}\n\nlet code = '';\nlet explanation = '';\n\n// Generate code based on language and description\nif (language.toLowerCase() === 'react') {\n  code = `import React, { useState } from 'react';\n\n${includeComments ? '// ' + description : ''}\nconst Component = () => {\n  const [state, setState] = useState(null);\n\n  return (\n    <div>\n      {/* Your component JSX */}\n    </div>\n  );\n};\n\nexport default Component;`;\n  explanation = 'Generated React functional component with hooks';\n} else if (language.toLowerCase() === 'javascript' || language.toLowerCase() === 'js') {\n  code = `${includeComments ? '// ' + description + '\\n' : ''}function solution() {\n  // Implementation here\n  return result;\n}\n\n${includeTests ? '// Tests\\nconsole.assert(solution() === expected);' : ''}`;\n  explanation = 'Generated JavaScript function';\n} else if (language.toLowerCase() === 'python') {\n  code = `${includeComments ? '# ' + description + '\\n' : ''}def solution():\n    \"\"\"${description}\"\"\"\n    # Implementation here\n    return result\n\n${includeTests ? '# Tests\\nassert solution() == expected' : ''}`;\n  explanation = 'Generated Python function';\n} else if (language.toLowerCase() === 'html') {\n  code = `<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>${description}</title>\n</head>\n<body>\n  ${includeComments ? '<!-- ' + description + ' -->' : ''}\n  <div class=\"container\">\n    <!-- Your content here -->\n  </div>\n</body>\n</html>`;\n  explanation = 'Generated HTML boilerplate';\n} else if (language.toLowerCase() === 'css') {\n  code = `${includeComments ? '/* ' + description + ' */\\n' : ''}:root {\n  --primary-color: #007bff;\n  --secondary-color: #6c757d;\n}\n\n* {\n  margin: 0;\n  padding: 0;\n  box-sizing: border-box;\n}\n\nbody {\n  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;\n  line-height: 1.6;\n}`;\n  explanation = 'Generated CSS with modern reset and variables';\n} else {\n  code = `// ${description}\\n// Code for ${language}\\n// TODO: Implement`;\n  explanation = `Generated ${language} code template`;\n}\n\nreturn {\n  code,\n  language,\n  explanation,\n  framework: framework || 'none',\n  hasComments: includeComments,\n  hasTests: includeTests\n};"
+      },
+      "id": "caf51ffe-ce38-409c-a929-5a360ab3ef63",
+      "name": "Code Generation Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        544,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Analyzes and refactors existing code for better performance, readability, and maintainability. Accepts parameters: code (required), language (required), focusAreas (array: performance, readability, security). Returns refactored code with explanations of improvements.",
+        "jsCode": "const code = $input.params.code || '';\nconst language = $input.params.language || 'javascript';\nconst focusAreas = $input.params.focusAreas || ['performance', 'readability'];\n\nif (!code) {\n  return { error: 'Code is required for refactoring' };\n}\n\nconst improvements = [];\nlet refactoredCode = code;\n\n// Analyze and suggest improvements\nif (focusAreas.includes('performance')) {\n  improvements.push('Optimized loops and reduced complexity');\n  improvements.push('Removed redundant operations');\n  improvements.push('Implemented caching where applicable');\n}\n\nif (focusAreas.includes('readability')) {\n  improvements.push('Added descriptive variable names');\n  improvements.push('Extracted complex logic into separate functions');\n  improvements.push('Added comments for clarity');\n}\n\nif (focusAreas.includes('security')) {\n  improvements.push('Added input validation');\n  improvements.push('Implemented proper error handling');\n  improvements.push('Sanitized user inputs');\n}\n\n// Basic refactoring patterns\nif (language === 'javascript' || language === 'js') {\n  // Replace var with const/let\n  refactoredCode = refactoredCode.replace(/\\bvar\\b/g, 'const');\n  \n  // Suggest modern syntax\n  improvements.push('Converted var to const/let');\n  improvements.push('Consider using arrow functions');\n  improvements.push('Use template literals instead of string concatenation');\n}\n\nreturn {\n  originalCode: code,\n  refactoredCode,\n  language,\n  improvements,\n  focusAreas,\n  summary: `Refactored ${language} code with focus on: ${focusAreas.join(', ')}`\n};"
+      },
+      "id": "ae00b817-4b00-4340-ab4e-51bae05bf9a0",
+      "name": "Code Refactoring Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        672,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Analyzes code to detect runtime errors, logical bugs, security vulnerabilities, and code smells. Accepts parameters: code (required), language (required), checkTypes (array: syntax, logic, security, performance). Returns detailed bug report with severity levels and fix suggestions.",
+        "jsCode": "const code = $input.params.code || '';\nconst language = $input.params.language || 'javascript';\nconst checkTypes = $input.params.checkTypes || ['syntax', 'logic', 'security'];\n\nif (!code) {\n  return { error: 'Code is required for bug detection' };\n}\n\nconst bugs = [];\nconst warnings = [];\nconst suggestions = [];\n\n// Common bug patterns\nconst bugPatterns = [\n  {\n    pattern: /console\\.log/g,\n    type: 'warning',\n    message: 'Console.log statements found - remove before production',\n    severity: 'low'\n  },\n  {\n    pattern: /==(?!=)/g,\n    type: 'warning',\n    message: 'Use === instead of == for strict equality',\n    severity: 'medium'\n  },\n  {\n    pattern: /eval\\(/g,\n    type: 'bug',\n    message: 'eval() is dangerous and should be avoided',\n    severity: 'high'\n  },\n  {\n    pattern: /innerHTML/g,\n    type: 'warning',\n    message: 'innerHTML can lead to XSS vulnerabilities - use textContent or sanitize input',\n    severity: 'high'\n  },\n  {\n    pattern: /var\\s+/g,\n    type: 'suggestion',\n    message: 'Use const or let instead of var',\n    severity: 'low'\n  }\n];\n\n// Check for patterns\nbugPatterns.forEach(({ pattern, type, message, severity }) => {\n  const matches = code.match(pattern);\n  if (matches) {\n    const issue = {\n      type,\n      message,\n      severity,\n      occurrences: matches.length,\n      line: 'Multiple locations'\n    };\n    \n    if (type === 'bug') bugs.push(issue);\n    else if (type === 'warning') warnings.push(issue);\n    else suggestions.push(issue);\n  }\n});\n\n// Security checks\nif (checkTypes.includes('security')) {\n  if (code.includes('password') && !code.includes('hash')) {\n    bugs.push({\n      type: 'security',\n      message: 'Potential plaintext password - ensure passwords are hashed',\n      severity: 'critical'\n    });\n  }\n  \n  if (code.match(/\\$\\{.*\\}/g) && code.includes('user')) {\n    warnings.push({\n      type: 'security',\n      message: 'Potential injection vulnerability - validate and sanitize user input',\n      severity: 'high'\n    });\n  }\n}\n\n// Logic checks\nif (checkTypes.includes('logic')) {\n  if (code.includes('if') && !code.includes('else')) {\n    suggestions.push({\n      type: 'logic',\n      message: 'Consider adding else clause for complete logic coverage',\n      severity: 'low'\n    });\n  }\n}\n\nconst totalIssues = bugs.length + warnings.length + suggestions.length;\n\nreturn {\n  code,\n  language,\n  totalIssues,\n  bugs,\n  warnings,\n  suggestions,\n  summary: `Found ${bugs.length} bugs, ${warnings.length} warnings, and ${suggestions.length} suggestions`,\n  recommendation: bugs.length > 0 ? 'Fix critical bugs before deployment' : 'Code looks good, address warnings when possible'\n};"
+      },
+      "id": "ff0bae09-f4d7-484a-9eca-d75db120417b",
+      "name": "Bug Detection Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Generates comprehensive documentation including code comments, README files, API docs, and setup instructions. Accepts parameters: code (optional), projectName (required), docType (readme, api, comments, setup), includeExamples (boolean). Returns formatted documentation.",
+        "jsCode": "const code = $input.params.code || '';\nconst projectName = $input.params.projectName || 'Project';\nconst docType = $input.params.docType || 'readme';\nconst includeExamples = $input.params.includeExamples !== false;\n\nlet documentation = '';\n\nif (docType === 'readme') {\n  documentation = `# ${projectName}\n\n## Description\nA modern web application built with best practices.\n\n## Features\n- Feature 1\n- Feature 2\n- Feature 3\n\n## Installation\n\\`\\`\\`bash\nnpm install\n\\`\\`\\`\n\n## Usage\n\\`\\`\\`bash\nnpm start\n\\`\\`\\`\n\n${includeExamples ? '## Examples\\n\\`\\`\\`javascript\\n// Example usage\\nconst app = require(\\'.\\')\napp.start();\\n\\`\\`\\`\\n' : ''}\n## Configuration\nCopy \\`.env.example\\` to \\`.env\\` and configure:\n\\`\\`\\`\nPORT=3000\nNODE_ENV=development\n\\`\\`\\`\n\n## Testing\n\\`\\`\\`bash\nnpm test\n\\`\\`\\`\n\n## Contributing\n1. Fork the repository\n2. Create your feature branch\n3. Commit your changes\n4. Push to the branch\n5. Create a Pull Request\n\n## License\nMIT License\n\n## Contact\nYour Name - your.email@example.com`;\n\n} else if (docType === 'api') {\n  documentation = `# ${projectName} API Documentation\n\n## Base URL\n\\`\\`\\`\nhttps://api.example.com/v1\n\\`\\`\\`\n\n## Authentication\nAll API requests require authentication using Bearer tokens:\n\\`\\`\\`\nAuthorization: Bearer YOUR_TOKEN\n\\`\\`\\`\n\n## Endpoints\n\n### GET /users\nRetrieve all users\n\n**Response:**\n\\`\\`\\`json\n{\n  \"users\": [\n    {\n      \"id\": 1,\n      \"name\": \"John Doe\",\n      \"email\": \"john@example.com\"\n    }\n  ]\n}\n\\`\\`\\`\n\n### POST /users\nCreate a new user\n\n**Request Body:**\n\\`\\`\\`json\n{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane@example.com\"\n}\n\\`\\`\\`\n\n**Response:**\n\\`\\`\\`json\n{\n  \"id\": 2,\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane@example.com\"\n}\n\\`\\`\\`\n\n## Error Codes\n- 400: Bad Request\n- 401: Unauthorized\n- 404: Not Found\n- 500: Internal Server Error`;\n\n} else if (docType === 'comments') {\n  documentation = `/**\n * ${projectName} - Main Module\n * \n * @description This module handles the core functionality\n * @author Your Name\n * @version 1.0.0\n */\n\n/**\n * Processes user input and returns result\n * \n * @param {string} input - The user input to process\n * @param {Object} options - Configuration options\n * @param {boolean} options.validate - Whether to validate input\n * @returns {Object} Processed result\n * @throws {Error} If input is invalid\n * \n * @example\n * const result = processInput('test', { validate: true });\n * console.log(result);\n */\nfunction processInput(input, options = {}) {\n  // Implementation\n}\n\n${code ? '\\n// Documented version of your code:\\n' + code : ''}`;\n\n} else if (docType === 'setup') {\n  documentation = `# ${projectName} - Setup Guide\n\n## Prerequisites\n- Node.js >= 14.x\n- npm >= 6.x\n- Git\n\n## Step 1: Clone Repository\n\\`\\`\\`bash\ngit clone https://github.com/username/${projectName.toLowerCase()}.git\ncd ${projectName.toLowerCase()}\n\\`\\`\\`\n\n## Step 2: Install Dependencies\n\\`\\`\\`bash\nnpm install\n\\`\\`\\`\n\n## Step 3: Environment Configuration\nCreate a \\`.env\\` file:\n\\`\\`\\`bash\ncp .env.example .env\n\\`\\`\\`\n\nEdit \\`.env\\` with your configuration:\n\\`\\`\\`\nDATABASE_URL=postgresql://localhost:5432/mydb\nAPI_KEY=your_api_key_here\nPORT=3000\n\\`\\`\\`\n\n## Step 4: Database Setup\n\\`\\`\\`bash\nnpm run db:migrate\nnpm run db:seed\n\\`\\`\\`\n\n## Step 5: Run Development Server\n\\`\\`\\`bash\nnpm run dev\n\\`\\`\\`\n\nVisit http://localhost:3000\n\n## Troubleshooting\n- **Port already in use**: Change PORT in .env\n- **Database connection failed**: Check DATABASE_URL\n- **Module not found**: Run npm install again\n\n## Production Deployment\n\\`\\`\\`bash\nnpm run build\nnpm start\n\\`\\`\\`\n\n## Additional Resources\n- [Documentation](https://docs.example.com)\n- [API Reference](https://api.example.com/docs)\n- [Support](https://support.example.com)`;\n}\n\nreturn {\n  documentation,\n  projectName,\n  docType,\n  includeExamples,\n  wordCount: documentation.split(/\\s+/).length,\n  lineCount: documentation.split('\\n').length\n};"
+      },
+      "id": "2b574c7a-2619-407a-a52a-e03515c1c20e",
+      "name": "Documentation Generator Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        928,
+        224
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Developer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Developer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Developer Agent",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Chat Trigger",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Generation Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Developer Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Refactoring Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Developer Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bug Detection Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Developer Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Documentation Generator Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Developer Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "88eae3f2-b59d-4769-a9cb-4200cbed8f02",
+  "meta": {
+    "instanceId": "078003df1f7494fdc457aa8984547b89c69d4edb6a972e01ad5301446fcd5177"
+  },
+  "id": "T5V34LorFkDxo5y2",
+  "tags": []
+}

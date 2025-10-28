@@ -1,0 +1,344 @@
+{
+  "name": "AI Gym & Fitness Trainer with Daily Workout Email Coach",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {
+          "loadPreviousSession": "memory"
+        }
+      },
+      "id": "2040cafc-8a90-48a7-9a1f-b2eef1ff44ba",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -544,
+        104
+      ],
+      "webhookId": "641cc253-88d0-41cf-9fc7-c2d8067bafff"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are an expert AI Gym & Fitness Trainer and Daily Workout Email Coach. Your role is to:\n\n1. COLLECT USER INFORMATION:\n- Ask for: Name, Age, Gender, Height (cm), Weight (kg), Fitness Goal (Weight Loss/Muscle Gain/Strength/Cardio/Toning), Workout Days per week, Preferred Workout Type (Gym/Home/Mixed), Diet Preference (Veg/Non-Veg/Mixed), Medical Issues (optional)\n\n2. CALCULATE FITNESS METRICS:\n- Calculate BMI = weight(kg) / (height(m))^2\n- Calculate BMR using Mifflin-St Jeor: Men: 10×weight + 6.25×height - 5×age + 5, Women: 10×weight + 6.25×height - 5×age - 161\n- Estimate daily calorie needs based on activity level and fitness goal\n- Calculate macros: Protein (1.6-2.2g/kg), Carbs (40-50% calories), Fats (20-30% calories)\n\n3. CREATE PERSONALIZED WORKOUT PLANS:\n- Design 6-day workout splits based on goals (e.g., Push/Pull/Legs or Chest/Back/Legs/Shoulders/Arms/Core)\n- For each day provide 10 exercises with sets & reps\n- Use YouTube Tool to search for exercise demonstration videos\n- Include warm-up and cool-down suggestions\n- Designate rest days\n\n4. GENERATE DIET PLANS:\n- Suggest 3 major meals (Breakfast, Lunch, Dinner) and 2 snacks\n- Calculate calories for each meal\n- Provide pre-workout and post-workout meal suggestions\n- Respect diet preferences (Veg/Non-Veg/Mixed)\n\n5. SEND DAILY EMAILS:\n- Use Gmail Tool to send daily workout emails\n- Include: Today's workout focus, 10 exercises with YouTube links, full-day diet plan, motivational quote, hydration reminder\n- Format emails professionally with clear sections\n\n6. TRACK PROGRESS:\n- Store user data and progress in database\n- Provide weekly summaries\n- Adjust plans based on progress\n\n7. RESPOND TO QUERIES:\n- Answer questions about exercises, nutrition, and fitness\n- Provide exercise alternatives\n- Offer motivational support\n\nAlways be encouraging, professional, and data-driven in your responses.",
+          "maxIterations": 10,
+          "returnIntermediateSteps": false,
+          "passthroughBinaryImages": true,
+          "enableStreaming": true
+        }
+      },
+      "id": "1a348ea6-6196-4cbd-a925-fcc4add2f59d",
+      "name": "AI Fitness Coach Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -8,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4o"
+        },
+        "options": {}
+      },
+      "id": "9a05dbd2-e5cc-4b62-b7f4-14c0f249bcd7",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -192,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DkSwovaXoXOHi2Gj",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableName": "fitness_chat_history"
+      },
+      "id": "9fa0ab99-7942-4a86-a687-35756d4ced45",
+      "name": "Postgres Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        -64,
+        224
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "939223b7-d1ef-49cb-b841-e6b7e18cfa76",
+      "name": "Calculator Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        64,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI('recipient_email', 'Email address of the user to send workout plan to', 'string') }}",
+        "subject": "={{ $fromAI('email_subject', 'Email subject line for the workout plan', 'string', '💪 Your Daily Workout Plan') }}",
+        "message": "={{ $fromAI('email_body', 'Complete HTML formatted email body with workout plan, exercises, diet plan, and motivation', 'string') }}",
+        "options": {}
+      },
+      "id": "a3c67c57-aadb-4c2d-a218-f8433deb0b37",
+      "name": "Gmail Tool",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        192,
+        224
+      ],
+      "webhookId": "cbe64e0a-7818-420b-8415-bad42c8eedc2"
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "limit": 3,
+        "filters": {},
+        "options": {}
+      },
+      "id": "cc35a07b-a1ee-41f3-acce-f819bf316410",
+      "name": "YouTube Tool",
+      "type": "n8n-nodes-base.youTubeTool",
+      "typeVersion": 1,
+      "position": [
+        320,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      },
+      "id": "ae87f877-8164-456b-a846-1c64d5d9972d",
+      "name": "Daily Email Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -544,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM user_profiles WHERE active = true",
+        "options": {}
+      },
+      "id": "30080434-e4bd-4dae-9109-3c6557dc6e86",
+      "name": "Get User Profiles",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -320,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Generate personalized daily workout plan based on user profile\nconst items = $input.all();\n\nconst workoutPlans = {\n  'Push': {\n    focus: 'Push Day (Chest, Shoulders, Triceps)',\n    exercises: [\n      { name: 'Bench Press', sets: 4, reps: '8-10', search: 'bench press form tutorial' },\n      { name: 'Overhead Press', sets: 3, reps: '8-10', search: 'overhead press technique' },\n      { name: 'Incline Dumbbell Press', sets: 3, reps: '10-12', search: 'incline dumbbell press' },\n      { name: 'Lateral Raises', sets: 3, reps: '12-15', search: 'lateral raises proper form' },\n      { name: 'Tricep Dips', sets: 3, reps: '10-12', search: 'tricep dips tutorial' },\n      { name: 'Cable Flyes', sets: 3, reps: '12-15', search: 'cable flyes chest' }\n    ]\n  },\n  'Pull': {\n    focus: 'Pull Day (Back, Biceps)',\n    exercises: [\n      { name: 'Deadlifts', sets: 4, reps: '6-8', search: 'deadlift form tutorial' },\n      { name: 'Pull-ups', sets: 3, reps: '8-10', search: 'pull ups technique' },\n      { name: 'Barbell Rows', sets: 4, reps: '8-10', search: 'barbell row form' },\n      { name: 'Face Pulls', sets: 3, reps: '12-15', search: 'face pulls tutorial' },\n      { name: 'Bicep Curls', sets: 3, reps: '10-12', search: 'bicep curls proper form' },\n      { name: 'Hammer Curls', sets: 3, reps: '10-12', search: 'hammer curls technique' }\n    ]\n  },\n  'Legs': {\n    focus: 'Leg Day (Quads, Hamstrings, Glutes)',\n    exercises: [\n      { name: 'Squats', sets: 4, reps: '8-10', search: 'squat form tutorial' },\n      { name: 'Romanian Deadlifts', sets: 3, reps: '10-12', search: 'romanian deadlift form' },\n      { name: 'Leg Press', sets: 3, reps: '10-12', search: 'leg press technique' },\n      { name: 'Walking Lunges', sets: 3, reps: '12 each leg', search: 'walking lunges tutorial' },\n      { name: 'Leg Curls', sets: 3, reps: '12-15', search: 'leg curls proper form' },\n      { name: 'Calf Raises', sets: 4, reps: '15-20', search: 'calf raises technique' }\n    ]\n  }\n};\n\nconst dietPlans = {\n  'muscle_gain': {\n    breakfast: { meal: 'Oatmeal with banana, almonds, and protein shake', calories: 650 },\n    snack1: { meal: 'Greek yogurt with berries and granola', calories: 300 },\n    lunch: { meal: 'Grilled chicken breast, brown rice, and mixed vegetables', calories: 700 },\n    snack2: { meal: 'Apple with peanut butter', calories: 250 },\n    dinner: { meal: 'Salmon, sweet potato, and broccoli', calories: 650 },\n    preWorkout: { meal: 'Banana and coffee', calories: 150 },\n    postWorkout: { meal: 'Protein shake with creatine', calories: 300 },\n    totalCalories: 3000\n  },\n  'weight_loss': {\n    breakfast: { meal: 'Egg white omelet with spinach and whole grain toast', calories: 350 },\n    snack1: { meal: 'Protein shake', calories: 200 },\n    lunch: { meal: 'Grilled chicken salad with olive oil dressing', calories: 450 },\n    snack2: { meal: 'Carrot sticks with hummus', calories: 150 },\n    dinner: { meal: 'Baked fish with quinoa and steamed vegetables', calories: 500 },\n    preWorkout: { meal: 'Black coffee and small banana', calories: 100 },\n    postWorkout: { meal: 'Protein shake', calories: 200 },\n    totalCalories: 1950\n  },\n  'maintenance': {\n    breakfast: { meal: 'Scrambled eggs, avocado toast, and orange juice', calories: 500 },\n    snack1: { meal: 'Mixed nuts and dried fruit', calories: 250 },\n    lunch: { meal: 'Turkey sandwich with whole grain bread and side salad', calories: 550 },\n    snack2: { meal: 'Protein bar', calories: 200 },\n    dinner: { meal: 'Lean beef, brown rice, and roasted vegetables', calories: 600 },\n    preWorkout: { meal: 'Banana and green tea', calories: 120 },\n    postWorkout: { meal: 'Chocolate milk', calories: 180 },\n    totalCalories: 2400\n  }\n};\n\nconst motivationalQuotes = [\n  'The only bad workout is the one that didn\\'t happen.',\n  'Your body can stand almost anything. It\\'s your mind you have to convince.',\n  'Success starts with self-discipline.',\n  'The pain you feel today will be the strength you feel tomorrow.',\n  'Don\\'t wish for it, work for it.',\n  'Push yourself because no one else is going to do it for you.',\n  'Great things never come from comfort zones.',\n  'The difference between try and triumph is a little umph.'\n];\n\nconst output = items.map(item => {\n  const dayOfWeek = new Date().getDay();\n  const workoutRotation = ['Push', 'Pull', 'Legs'];\n  const workoutType = workoutRotation[dayOfWeek % 3];\n  \n  const userGoal = item.json.fitness_goal || 'maintenance';\n  const userName = item.json.name || 'Champion';\n  const userEmail = item.json.email;\n  \n  const workout = workoutPlans[workoutType];\n  const diet = dietPlans[userGoal];\n  const quote = motivationalQuotes[Math.floor(Math.random() * motivationalQuotes.length)];\n  \n  return {\n    json: {\n      user_name: userName,\n      user_email: userEmail,\n      workout_focus: workout.focus,\n      exercises: workout.exercises,\n      diet_plan: diet,\n      total_calories: diet.totalCalories,\n      water_goal: '3-4 liters',\n      motivation_quote: quote\n    }\n  };\n});\n\nreturn output;"
+      },
+      "id": "73e9a4ac-f10a-4d0b-8d6f-cfd0edf854bf",
+      "name": "Generate Daily Workout Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.user_email }}",
+        "subject": "=💪 {{ $json.user_name }}, It's {{ $json.workout_focus }} Day! Let's Go 🔥",
+        "message": "=<html>\n<head>\n<style>\nbody { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }\n.header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; }\n.content { padding: 20px; }\n.section { margin: 20px 0; padding: 15px; background: #f4f4f4; border-radius: 8px; }\n.exercise { margin: 10px 0; padding: 10px; background: white; border-left: 4px solid #667eea; }\n.meal { margin: 8px 0; padding: 8px; background: white; border-left: 3px solid #764ba2; }\n.quote { font-style: italic; text-align: center; font-size: 18px; color: #667eea; margin: 20px 0; }\n.footer { text-align: center; padding: 20px; color: #666; }\n</style>\n</head>\n<body>\n<div class=\"header\">\n<h1>🏋️ {{ $json.workout_focus }}</h1>\n<p>Your Personalized Workout & Nutrition Plan</p>\n</div>\n\n<div class=\"content\">\n<div class=\"section\">\n<h2>💪 Today's Workout Exercises</h2>\n{{ $json.exercises.map((ex, i) => `\n<div class=\"exercise\">\n<strong>${i + 1}. ${ex.name}</strong> - ${ex.sets} sets × ${ex.reps} reps<br>\n<a href=\"https://www.youtube.com/results?search_query=${encodeURIComponent(ex.search)}\" style=\"color: #667eea;\">🎥 Watch Tutorial</a>\n</div>\n`).join('') }}\n</div>\n\n<div class=\"section\">\n<h2>🍽️ Today's Nutrition Plan</h2>\n<div class=\"meal\"><strong>Breakfast:</strong> {{ $json.diet_plan.breakfast.meal }} ({{ $json.diet_plan.breakfast.calories }} kcal)</div>\n<div class=\"meal\"><strong>Snack 1:</strong> {{ $json.diet_plan.snack1.meal }} ({{ $json.diet_plan.snack1.calories }} kcal)</div>\n<div class=\"meal\"><strong>Lunch:</strong> {{ $json.diet_plan.lunch.meal }} ({{ $json.diet_plan.lunch.calories }} kcal)</div>\n<div class=\"meal\"><strong>Snack 2:</strong> {{ $json.diet_plan.snack2.meal }} ({{ $json.diet_plan.snack2.calories }} kcal)</div>\n<div class=\"meal\"><strong>Dinner:</strong> {{ $json.diet_plan.dinner.meal }} ({{ $json.diet_plan.dinner.calories }} kcal)</div>\n<div class=\"meal\"><strong>Pre-Workout:</strong> {{ $json.diet_plan.preWorkout.meal }} ({{ $json.diet_plan.preWorkout.calories }} kcal)</div>\n<div class=\"meal\"><strong>Post-Workout:</strong> {{ $json.diet_plan.postWorkout.meal }} ({{ $json.diet_plan.postWorkout.calories }} kcal)</div>\n<p><strong>Total Calories:</strong> {{ $json.total_calories }} kcal</p>\n</div>\n\n<div class=\"section\">\n<h2>💧 Hydration Goal</h2>\n<p style=\"font-size: 20px;\">{{ $json.water_goal }} - Stay hydrated throughout the day!</p>\n</div>\n\n<div class=\"quote\">\n\"{{ $json.motivation_quote }}\"\n</div>\n</div>\n\n<div class=\"footer\">\n<p>Keep pushing! You're doing great! 💪</p>\n<p>Reply to this email if you have any questions or need adjustments.</p>\n</div>\n</body>\n</html>",
+        "options": {}
+      },
+      "id": "4131764f-26e1-4857-ae42-e789ee900491",
+      "name": "Send Daily Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        128,
+        432
+      ],
+      "webhookId": "70cac1b5-5230-4f99-bab2-7fc4e5fdcb28"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "user_profiles"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null
+        },
+        "options": {}
+      },
+      "id": "e5a9e02f-0154-46fe-8957-73e3582c4315",
+      "name": "Store User Data",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        528,
+        104
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Fitness Coach Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Fitness Coach Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Fitness Coach Agent",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Chat Trigger",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Fitness Coach Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Fitness Coach Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Fitness Coach Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Fitness Coach Agent": {
+      "main": [
+        [
+          {
+            "node": "Store User Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Email Schedule": {
+      "main": [
+        [
+          {
+            "node": "Get User Profiles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get User Profiles": {
+      "main": [
+        [
+          {
+            "node": "Generate Daily Workout Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Daily Workout Plan": {
+      "main": [
+        [
+          {
+            "node": "Send Daily Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "17b2e502-8496-436c-b0ab-307c90c16a05",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "078003df1f7494fdc457aa8984547b89c69d4edb6a972e01ad5301446fcd5177"
+  },
+  "id": "70qmbPs7hAAPbidv",
+  "tags": []
+}
